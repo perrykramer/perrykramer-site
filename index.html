@@ -2647,6 +2647,34 @@
         // NYC Top 3's Modal
         const nycCategories = [
             {
+                id: 'breakfast',
+                name: 'Breakfast',
+                // Placeholder photos hotlinked from public listings until Perry swaps in his own.
+                restaurants: [
+                    {
+                        name: "Salt's Cure",
+                        neighborhood: 'West Village',
+                        image: 'https://cdn.enprimeurclub.com/storage/v1/object/public/images/restaurants/ab785491-580f-45e2-b826-0568eec819c9/hero1.jpg?width=800&quality=75',
+                        description: 'Coming soon!',
+                        recommendation: 'Get this: Coming soon!'
+                    },
+                    {
+                        name: 'Golden Diner',
+                        neighborhood: 'Chinatown',
+                        image: 'https://media.ffycdn.net/us/nyc-tourism/ocfKNtyhuCU9MixSJUf3.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
+                        description: 'Coming soon!',
+                        recommendation: 'Get this: Coming soon!'
+                    },
+                    {
+                        name: 'B&H Dairy',
+                        neighborhood: 'East Village',
+                        image: 'https://media.ffycdn.net/us/nyc-tourism/KQ1fdx2626feYWRJb4fx.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
+                        description: 'Coming soon!',
+                        recommendation: 'Get this: Coming soon!'
+                    }
+                ]
+            },
+            {
                 id: 'bagels',
                 name: 'Bagels',
                 image: 'images/nyc top 3s/Bagels.jpg',
@@ -2841,11 +2869,39 @@
                         recommendation: 'Get this: Tuna Lovers Combo (skip the uni if you\'re ordering delivery)'
                     }
                 ]
+            },
+            {
+                id: 'fancy',
+                name: 'Fancy Shmancey',
+                // Placeholder photos hotlinked from public listings until Perry swaps in his own.
+                restaurants: [
+                    {
+                        name: 'One White Street',
+                        neighborhood: 'Tribeca',
+                        image: 'https://blog.resy.com/wp-content/uploads/2021/07/One-White_Interiors_2nd-Fl_008-906x604.jpg',
+                        description: 'Coming soon!',
+                        recommendation: 'Get this: Coming soon!'
+                    },
+                    {
+                        name: 'Blue Hill',
+                        neighborhood: 'Greenwich Village',
+                        image: 'https://media.timeout.com/images/105282238/800/600/image.jpg',
+                        description: 'Coming soon!',
+                        recommendation: 'Get this: Coming soon!'
+                    },
+                    {
+                        name: 'Naro',
+                        neighborhood: 'Rockefeller Center',
+                        image: 'https://media.ffycdn.net/us/nyc-tourism/sU1tSTdvcyxZZ9bEKx1C.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
+                        description: 'Coming soon!',
+                        recommendation: 'Get this: Coming soon!'
+                    }
+                ]
             }
         ];
 
         // Thumbnails (800x600 crops) live in images/nyc top 3s/thumbs/, named after the source photo.
-        const nycThumb = src => 'images/nyc top 3s/thumbs/' + src.split('/').pop().replace(/\.jpg\.png$|\.png$/, '.jpg');
+        const nycThumb = src => /^https?:/.test(src) ? src : 'images/nyc top 3s/thumbs/' + src.split('/').pop().replace(/\.jpg\.png$|\.png$/, '.jpg');
         const nycEsc = s => s.replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
         // "Go" opens the place in Google Maps (a search for the spot, not directions).
         // Multi-location spots search by name so Maps shows every branch.
@@ -2855,7 +2911,8 @@
             return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
         };
         const nycIndex = document.getElementById('nycIndex');
-        nycIndex.innerHTML = nycCategories.map(c => `
+        // Categories show alphabetically; spots keep their 1-2-3 ranking.
+        nycIndex.innerHTML = [...nycCategories].sort((a, b) => a.name.localeCompare(b.name)).map(c => `
             <div class="nyc-row" id="nyc-${c.id}">
                 <button class="nyc-cat" aria-expanded="false" aria-controls="nyc-more-${c.id}">${c.name}<i aria-hidden="true">+</i></button>
                 ${c.restaurants.map((r, i) => `
