@@ -864,6 +864,25 @@
             display: block;
             margin-bottom: 0.1rem;
         }
+        .nyc-go {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-top: 0.8rem;
+            padding: 0.3rem 0.8rem;
+            border: 1.5px solid var(--nyc-ink);
+            color: var(--nyc-ink);
+            font: 700 0.7rem 'Space Grotesk', sans-serif;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s, border-color 0.2s;
+        }
+        .nyc-go:hover, .nyc-go:focus-visible {
+            background: var(--nyc-accent);
+            border-color: var(--nyc-accent);
+            color: #f3eee3;
+        }
         @media (max-width: 760px) {
             .nyc-row { grid-template-columns: 1fr; }
             .nyc-row.open .nyc-cat { grid-row: auto; padding-top: 1.1rem; }
@@ -2816,6 +2835,13 @@
         // Thumbnails (800x600 crops) live in images/nyc top 3s/thumbs/, named after the source photo.
         const nycThumb = src => 'images/nyc top 3s/thumbs/' + src.split('/').pop().replace(/\.jpg\.png$|\.png$/, '.jpg');
         const nycEsc = s => s.replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+        // "Go" opens the place in Google Maps (a search for the spot, not directions).
+        // Multi-location spots search by name so Maps shows every branch.
+        const nycMapUrl = r => {
+            const multi = /various|multiple/i.test(r.neighborhood);
+            const q = multi ? `${r.name}, New York, NY` : `${r.name}, ${r.neighborhood}, New York, NY`;
+            return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+        };
         const nycIndex = document.getElementById('nycIndex');
         nycIndex.innerHTML = nycCategories.map(c => `
             <div class="nyc-row" id="nyc-${c.id}">
@@ -2831,6 +2857,7 @@
                         <img src="${encodeURI(nycThumb(r.image))}" alt="${nycEsc(r.name)}" loading="lazy">
                         <p class="nyc-desc">${nycEsc(r.description)}</p>
                         <p class="nyc-get"><b>Get</b>${nycEsc(r.recommendation.replace(/^Get this:\s*/, ''))}</p>
+                        <a class="nyc-go" href="${nycMapUrl(r)}" target="_blank" rel="noopener">Go <span aria-hidden="true">↗</span></a>
                     </div>`).join('')}
                 </div>
             </div>`).join('');
