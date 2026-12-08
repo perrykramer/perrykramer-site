@@ -1506,7 +1506,49 @@
             border-top: 1px solid rgba(20, 18, 16, 0.12);
         }
 
+        .dice-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; text-align: left; }
+
         .dice-count { font-size: 0.75rem; color: #8a8276; }
+
+        .dice-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.78rem;
+            color: #4a443c;
+        }
+
+        .dice-hint kbd {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.5rem;
+            height: 1.5rem;
+            padding: 0 0.3rem;
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #141210;
+            background: #fbf8f1;
+            border: 1.5px solid #141210;
+            border-bottom-width: 3px;
+            border-radius: 5px;
+            transition: transform 0.08s, border-bottom-width 0.08s, background 0.08s;
+        }
+
+        /* The key presses down when you roll */
+        .dice-hint kbd.pressed {
+            transform: translateY(2px);
+            border-bottom-width: 1.5px;
+            background: #b8321f;
+            border-color: #b8321f;
+            color: #f3eee3;
+        }
+
+        /* No keyboard on touch screens, so no hint */
+        @media (hover: none) and (pointer: coarse) {
+            .dice-hint { display: none; }
+        }
 
         .dice-again {
             display: inline-flex;
@@ -2378,7 +2420,10 @@
             <p class="dice-sub" id="diceSub"></p>
             <button class="dice-more" id="diceMore" type="button" hidden>Read my notes</button>
             <div class="dice-footer">
-                <span class="dice-count" id="diceCount"></span>
+                <div class="dice-meta">
+                    <span class="dice-hint" aria-hidden="true"><kbd>R</kbd> to roll again</span>
+                    <span class="dice-count" id="diceCount"></span>
+                </div>
                 <button class="dice-again" id="diceAgain" type="button"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle class="pip-accent" cx="20.1" cy="20.2" r="2.7"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg>Roll again</button>
             </div>
         </div>
@@ -3191,7 +3236,9 @@
             function syncButton() {
                 diceBtn.hidden = !rollableTabs[activeTabId()];
             }
-            document.querySelectorAll('.tab, .tab-link').forEach(el => el.addEventListener('click', () => setTimeout(syncButton, 0)));
+            // Re-check whenever the active tab changes, however it changed (clicks, links, back/forward)
+            const tabWatcher = new MutationObserver(syncButton);
+            document.querySelectorAll('.tab-content').forEach(tc => tabWatcher.observe(tc, { attributes: true, attributeFilter: ['class'] }));
             syncButton();
 
             diceBtn.addEventListener('click', () => roll(diceBtn));
@@ -3223,6 +3270,11 @@
                     if (e.key === ' ' && document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement !== diceAgain) return;
                     e.preventDefault();
                     roll(diceAgain);
+                    if (e.key !== ' ') {
+                        const key = diceModal.querySelector('.dice-hint kbd');
+                        key.classList.add('pressed');
+                        setTimeout(() => key.classList.remove('pressed'), 160);
+                    }
                 }
             }, true);
         })();
