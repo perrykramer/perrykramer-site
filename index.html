@@ -912,206 +912,6 @@
             .nyc-detail { border-left: 0; grid-row: auto; grid-template-rows: none; }
         }
 
-        /* Book Modal */
-        .book-modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: 2000;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .book-modal.active {
-            display: flex;
-        }
-
-        .book-modal-backdrop {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(255, 255, 255, 0.6);
-            -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-            transition: background 0.3s;
-        }
-
-        [data-theme="dark"] .book-modal-backdrop {
-            background: rgba(0, 0, 0, 0.6);
-        }
-
-        .book-modal-content {
-            position: relative;
-            width: 90%;
-            max-width: 900px;
-            max-height: 80vh;
-            background: var(--bg-tertiary);
-            border-radius: 12px;
-            overflow-y: auto;
-            box-shadow: 0 20px 60px var(--shadow-color);
-            transition: background 0.3s, box-shadow 0.3s;
-        }
-
-        .book-modal-close {
-            position: absolute;
-            top: 1.5rem;
-            right: 1.5rem;
-            background: none;
-            border: none;
-            font-size: 1.75rem;
-            color: var(--text-tertiary);
-            cursor: pointer;
-            z-index: 10;
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: color 0.2s;
-        }
-
-        .book-modal-close:hover {
-            color: var(--text-primary);
-        }
-
-        .book-modal-inner {
-            padding: 3rem;
-            display: flex;
-            gap: 3rem;
-            align-items: flex-start;
-        }
-
-        .book-modal-cover {
-            flex-shrink: 0;
-            width: 220px;
-        }
-
-        .book-modal-image {
-            width: 100%;
-            height: auto;
-            border-radius: 4px;
-            box-shadow: 0 8px 24px var(--shadow-color);
-        }
-
-        .book-modal-details {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .book-modal-title {
-            font-size: 2rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 0.5rem;
-            transition: color 0.3s;
-        }
-
-        .book-modal-author {
-            font-size: 1.1rem;
-            color: var(--text-secondary);
-            margin-bottom: 1.5rem;
-            transition: color 0.3s;
-        }
-
-        .book-modal-description {
-            font-size: 1rem;
-            color: var(--text-secondary);
-            line-height: 1.7;
-            margin-bottom: 2rem;
-            transition: color 0.3s;
-        }
-
-        .book-modal-description p {
-            margin: 0 0 1rem;
-        }
-
-        .book-modal-description ol,
-        .book-modal-description ul {
-            margin: 0 0 1rem;
-            padding-left: 1.5rem;
-        }
-
-        .book-modal-description li ul {
-            margin: 0.25rem 0 0.5rem;
-        }
-
-        .book-modal-description a {
-            color: var(--text-primary);
-            text-decoration: underline;
-        }
-
-        .book-modal-photos {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            margin: 0 0 1rem;
-        }
-
-        .book-modal-photos figure {
-            margin: 0;
-            width: 120px;
-        }
-
-        .book-modal-photos img {
-            display: block;
-            width: 120px;
-            height: 160px;
-            object-fit: cover;
-            border-radius: 6px;
-        }
-
-        .book-modal-buy-btn {
-            display: inline-block;
-            padding: 0.875rem 1.75rem;
-            background: #FF9900;
-            color: #111;
-            font-size: 1rem;
-            font-weight: 600;
-            text-decoration: none;
-            border-radius: 6px;
-            transition: background 0.2s, transform 0.2s;
-        }
-
-        .book-modal-buy-btn:hover {
-            background: #e68a00;
-            transform: translateY(-2px);
-        }
-
-        @media (max-width: 768px) {
-            .book-modal-inner {
-                flex-direction: column;
-                padding: 2rem;
-                gap: 2rem;
-            }
-
-            .book-modal-cover {
-                width: 160px;
-                margin: 0 auto;
-            }
-
-            .book-modal-title {
-                font-size: 1.5rem;
-                text-align: center;
-            }
-
-            .book-modal-author {
-                text-align: center;
-            }
-
-            .book-modal-details {
-                text-align: center;
-            }
-
-            .book-modal-description {
-                text-align: left;
-            }
-        }
-
         footer {
             border-top: 1px solid var(--border-color);
             padding: 3rem 0.5rem;
@@ -1256,7 +1056,8 @@
             }
         }
 
-        /* ---------- Roll the dice ---------- */
+        /* ---------- Viewer: one paper card for books, mental models and photos ----------
+           Click any item, or roll the dice. ← → browse in grid order (respecting the filter), R rolls. */
         .tabs { align-items: center; }
 
         .dice-btn {
@@ -1281,7 +1082,7 @@
         .dice-icon .pip-accent { fill: #b8321f; }
 
         .dice-btn:hover .dice-icon,
-        .dice-again:hover .dice-icon { animation: dice-wobble 0.5s ease-in-out; }
+        .viewer-random:hover .dice-icon { animation: dice-wobble 0.5s ease-in-out; }
 
         .is-rolling .dice-icon { animation: dice-tumble 0.55s cubic-bezier(.3,.7,.4,1); }
 
@@ -1297,136 +1098,227 @@
             100% { transform: rotate(360deg) scale(1); }
         }
 
-        .dice-modal {
+        .viewer {
             display: none;
             position: fixed;
             inset: 0;
             z-index: 1900;
             justify-content: center;
             align-items: center;
-            padding: 1rem;
+            gap: 1.5rem;
+            padding: 1.5rem;
         }
 
-        .dice-modal.active { display: flex; }
+        .viewer.active { display: flex; }
 
-        .dice-backdrop {
+        .viewer-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(20, 18, 16, 0.55);
+            background: rgba(20, 18, 16, 0.6);
             -webkit-backdrop-filter: blur(6px);
             backdrop-filter: blur(6px);
         }
 
-        /* The drawn card: paper, ink, one vermilion accent. Stays paper in dark mode. */
-        .dice-card {
+        /* Round ink buttons either side of the card */
+        .viewer-arrow {
+            position: relative;
+            flex-shrink: 0;
+            width: 52px;
+            height: 52px;
+            border-radius: 999px;
+            background: #f3eee3;
+            border: 1.5px solid #141210;
+            color: #141210;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, transform 0.15s;
+        }
+
+        .viewer-arrow svg { width: 22px; height: 22px; }
+        .viewer-arrow:hover { background: #141210; color: #f3eee3; }
+        .viewer-arrow:active, .viewer-arrow.pressed { transform: scale(0.92); background: #b8321f; border-color: #b8321f; color: #f3eee3; }
+        .viewer-arrow[hidden] { display: none; }
+
+        /* The card itself: paper, ink, one vermilion accent. Stays paper in dark mode. */
+        .viewer-card {
             position: relative;
             width: 100%;
-            max-width: 440px;
+            max-width: 760px;
             max-height: 88vh;
-            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
             background: #f3eee3;
             color: #2a2622;
             border-radius: 6px;
-            padding: 2.25rem 2rem 1.5rem;
             box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
-            text-align: center;
+            outline: none;
         }
 
-        .dice-card.deal { animation: dice-deal 0.45s cubic-bezier(.2,.8,.3,1); }
+        .viewer-card[data-kind="photo"] { max-width: 940px; }
+        /* Same size from book to book, so the arrows and buttons don't jump while browsing */
+        .viewer-card[data-kind="book"] { height: min(88vh, 640px); }
 
-        @keyframes dice-deal {
+        .viewer-card.deal { animation: viewer-deal 0.45s cubic-bezier(.2,.8,.3,1); }
+        .viewer-body.from-right { animation: viewer-from-right 0.28s cubic-bezier(.2,.8,.3,1); }
+        .viewer-body.from-left { animation: viewer-from-left 0.28s cubic-bezier(.2,.8,.3,1); }
+
+        @keyframes viewer-deal {
             0% { opacity: 0; transform: translateY(18px) rotate(-3deg) scale(0.96); }
             100% { opacity: 1; transform: none; }
         }
+        @keyframes viewer-from-right {
+            0% { opacity: 0; transform: translateX(28px); }
+            100% { opacity: 1; transform: none; }
+        }
+        @keyframes viewer-from-left {
+            0% { opacity: 0; transform: translateX(-28px); }
+            100% { opacity: 1; transform: none; }
+        }
 
-        .dice-close {
+        .viewer-close {
             position: absolute;
-            top: 0.6rem;
-            right: 0.75rem;
+            top: 0.5rem;
+            right: 0.7rem;
+            z-index: 2;
             background: none;
             border: none;
-            font-size: 1.6rem;
+            font-size: 1.7rem;
             line-height: 1;
-            color: #8a8276;
+            color: #6b645a;
             cursor: pointer;
             padding: 0.25rem 0.5rem;
         }
 
-        .dice-close:hover { color: #141210; }
+        .viewer-close:hover { color: #141210; }
 
-        .dice-kicker {
-            font-size: 0.7rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: #b8321f;
-            margin-bottom: 1.25rem;
+        .viewer-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            gap: 2.25rem;
+            align-items: flex-start;
+            padding: 2.5rem 2.5rem 1.5rem;
         }
 
-        .dice-visual { display: flex; justify-content: center; margin-bottom: 1.25rem; }
+        .viewer-visual { flex-shrink: 0; display: flex; justify-content: center; }
 
-        .dice-visual .book-cover-art {
-            width: 170px;
+        .viewer-visual .book-cover-art {
+            width: 200px;
             aspect-ratio: 2/3;
             object-fit: cover;
             border-radius: 2px;
             box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
         }
 
-        .dice-visual .sketch-icon { width: 190px; height: 190px; max-height: none; }
+        .viewer-visual .model-art {
+            width: 240px;
+            height: 240px;
+            background: #fbf8f1;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-        .dice-visual .photo-art {
+        .viewer-visual .model-art .sketch-icon { width: 210px; height: 210px; max-height: none; }
+
+        .viewer-card[data-kind="model"] .viewer-body { align-items: center; }
+
+        /* Photos: picture on top, caption under it */
+        .viewer-card[data-kind="photo"] .viewer-body { flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+
+        .viewer-visual .photo-art {
+            display: block;
+            width: auto;
             max-width: 100%;
-            max-height: 52vh;
+            height: min(60vh, 560px);
+            object-fit: contain;
             border-radius: 3px;
             box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
         }
 
-        .dice-title {
-            font-size: 1.35rem;
+        .viewer-text { flex: 1; min-width: 0; }
+
+        .viewer-kicker {
+            font-size: 0.7rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #b8321f;
+            margin-bottom: 0.6rem;
+        }
+
+        .viewer-title {
+            font-size: 1.9rem;
             font-weight: 600;
-            line-height: 1.25;
+            line-height: 1.15;
             color: #141210;
-            margin: 0 0 0.35rem;
+            margin: 0 0 0.4rem;
         }
 
-        .dice-sub { font-size: 0.9rem; color: #6b645a; margin: 0; }
+        .viewer-card[data-kind="photo"] .viewer-title { font-size: 1.35rem; }
 
-        .dice-more {
+        .viewer-sub { font-size: 1rem; line-height: 1.5; color: #4a443c; margin: 0; }
+        .viewer-sub:empty { display: none; }
+
+        .viewer-extra:empty { display: none; }
+        .viewer-extra { margin-top: 1.25rem; }
+
+        /* Book notes */
+        .viewer-notes { font-size: 0.95rem; line-height: 1.7; color: #3a352f; }
+        .viewer-notes p { margin: 0 0 1rem; }
+        .viewer-notes ol, .viewer-notes ul { margin: 0 0 1rem; padding-left: 1.5rem; }
+        .viewer-notes li ul { margin: 0.25rem 0 0.5rem; }
+        .viewer-notes a { color: #141210; text-decoration: underline; text-decoration-color: #b8321f; }
+        .viewer-notes .book-modal-photos { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 1rem; }
+        .viewer-notes .book-modal-photos figure { margin: 0; width: 120px; }
+        .viewer-notes .book-modal-photos img { display: block; width: 120px; height: 160px; object-fit: cover; border-radius: 4px; }
+
+        .viewer-buy {
             display: inline-block;
-            margin-top: 0.9rem;
-            background: none;
-            border: none;
-            border-bottom: 1.5px solid #b8321f;
-            padding: 0 0 2px;
-            font-size: 0.85rem;
+            margin-top: 0.25rem;
+            padding: 0.6rem 1.2rem;
+            border: 1.5px solid #141210;
+            border-radius: 999px;
             color: #141210;
-            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
         }
 
-        .dice-more[hidden] { display: none; }
+        .viewer-buy:hover { background: #141210; color: #f3eee3; }
 
-        .dice-footer {
+        /* Mental models: a stamp promising the longer write-up */
+        .viewer-stamp {
+            display: inline-block;
+            border: 1.5px dashed #b8321f;
+            border-radius: 4px;
+            padding: 0.6rem 0.9rem;
+            transform: rotate(-1.2deg);
+        }
+
+        .viewer-stamp strong { display: block; font-size: 0.85rem; color: #b8321f; }
+        .viewer-stamp span { display: block; font-size: 0.78rem; color: #6b645a; margin-top: 0.15rem; }
+
+        .viewer-footer {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-top: 1.75rem;
-            padding-top: 1rem;
+            gap: 1rem;
+            margin: 0 2.5rem;
+            padding: 0.9rem 0 1.1rem;
             border-top: 1px solid rgba(20, 18, 16, 0.12);
         }
 
-        .dice-actions { display: flex; align-items: center; gap: 0.75rem; }
+        .viewer-meta { display: flex; align-items: center; gap: 1rem; font-size: 0.78rem; color: #4a443c; }
 
-        .dice-count { font-size: 0.75rem; color: #8a8276; }
+        .viewer-hints { display: inline-flex; align-items: center; gap: 1rem; }
+        .viewer-hints span { display: inline-flex; align-items: center; gap: 0.3rem; }
 
-        .dice-hint {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            font-size: 0.78rem;
-            color: #4a443c;
-        }
-
-        .dice-hint kbd {
+        .viewer-hints kbd {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -1444,8 +1336,8 @@
             transition: transform 0.08s, border-bottom-width 0.08s, background 0.08s;
         }
 
-        /* The key presses down when you roll */
-        .dice-hint kbd.pressed {
+        /* The key presses down when you use it */
+        .viewer-hints kbd.pressed {
             transform: translateY(2px);
             border-bottom-width: 1.5px;
             background: #b8321f;
@@ -1453,12 +1345,27 @@
             color: #f3eee3;
         }
 
-        /* No keyboard on touch screens, so no hint */
-        @media (hover: none) and (pointer: coarse) {
-            .dice-hint { display: none; }
+        .viewer-count { color: #6b645a; white-space: nowrap; }
+
+        .viewer-actions { display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Small prev/next inside the card, for phones */
+        .viewer-step {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            background: none;
+            border: 1.5px solid #141210;
+            color: #141210;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
         }
 
-        .dice-again {
+        .viewer-step svg { width: 18px; height: 18px; }
+
+        .viewer-random {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
@@ -1472,18 +1379,38 @@
             transition: background 0.2s;
         }
 
-        .dice-again:hover { background: #b8321f; }
-        .dice-again:hover .pip-accent { fill: #f3eee3; }
+        .viewer-random:hover { background: #b8321f; }
+        .viewer-random:hover .pip-accent { fill: #f3eee3; }
+
+        /* No keyboard on touch screens, so no hints (swipe works instead) */
+        @media (hover: none) and (pointer: coarse) {
+            .viewer-hints { display: none; }
+        }
 
         @media (max-width: 768px) {
             .dice-btn span { display: none; }
             .dice-btn { padding: 0.4rem; }
-            .dice-card { padding: 2rem 1.25rem 1.25rem; }
-            .dice-visual .sketch-icon { width: 150px; height: 150px; }
+            .viewer { padding: 0.75rem; }
+            .viewer-arrow { display: none; }
+            .viewer-step { display: inline-flex; }
+            .viewer-card { max-height: 92vh; }
+            .viewer-card[data-kind="book"] { height: 92vh; }
+            .viewer-visual .photo-art { height: auto; max-height: 60vh; }
+            .viewer-body { flex-direction: column; align-items: center; gap: 1.25rem; padding: 2.25rem 1.25rem 1rem; }
+            .viewer-card[data-kind="book"] .viewer-text,
+            .viewer-card[data-kind="model"] .viewer-text { text-align: center; }
+            .viewer-notes { text-align: left; }
+            .viewer-visual .book-cover-art { width: 140px; }
+            .viewer-visual .model-art { width: 170px; height: 170px; }
+            .viewer-visual .model-art .sketch-icon { width: 150px; height: 150px; }
+            .viewer-title { font-size: 1.45rem; }
+            .viewer-footer { margin: 0 1.25rem; }
+            .viewer-random span { display: none; }
+            .viewer-random { padding: 0.5rem; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .dice-icon, .dice-card.deal { animation: none !important; }
+            .dice-icon, .viewer-card.deal, .viewer-body.from-left, .viewer-body.from-right { animation: none !important; }
         }
     </style>
 </head>
@@ -2282,43 +2209,37 @@
         </div>
     </footer>
 
-    <!-- Book Modal -->
-    <div id="book-modal" class="book-modal">
-        <div class="book-modal-backdrop"></div>
-        <div class="book-modal-content">
-            <button class="book-modal-close">&times;</button>
-            <div class="book-modal-inner">
-                <div class="book-modal-cover">
-                    <img src="" alt="" class="book-modal-image">
+    <!-- Viewer: one card for books, mental models and photos. Opens on click or from the dice. -->
+    <div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+        <div class="viewer-backdrop"></div>
+        <button class="viewer-arrow viewer-prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12.2 C14.5 11.8 9.6 12.1 5.4 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.6 6.4 C8.6 8.4 6.8 10.4 5.2 12 C7 13.7 8.8 15.6 10.4 17.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="viewer-card" tabindex="-1">
+            <button class="viewer-close" type="button" aria-label="Close">&times;</button>
+            <div class="viewer-body">
+                <div class="viewer-visual" id="viewerVisual"></div>
+                <div class="viewer-text">
+                    <div class="viewer-kicker" id="viewerKicker"></div>
+                    <h2 class="viewer-title" id="viewerTitle"></h2>
+                    <p class="viewer-sub" id="viewerSub"></p>
+                    <div class="viewer-extra" id="viewerExtra"></div>
                 </div>
-                <div class="book-modal-details">
-                    <h2 class="book-modal-title"></h2>
-                    <p class="book-modal-author"></p>
-                    <div class="book-modal-description"><p>A thought-provoking read that challenges conventional wisdom and offers fresh perspectives on its subject matter. This book combines compelling storytelling with deep insights, making it both an enjoyable and enriching experience. Whether you're new to the topic or well-versed in it, you'll find something valuable within these pages.</p></div>
-                    <a href="" target="_blank" class="book-modal-buy-btn">Buy on Amazon</a>
+            </div>
+            <div class="viewer-footer">
+                <div class="viewer-meta">
+                    <span class="viewer-hints" aria-hidden="true">
+                        <span><kbd data-key="ArrowLeft">&larr;</kbd><kbd data-key="ArrowRight">&rarr;</kbd> browse</span>
+                        <span><kbd data-key="r">R</kbd> random</span>
+                    </span>
+                    <span class="viewer-count" id="viewerCount" aria-live="polite"></span>
+                </div>
+                <div class="viewer-actions">
+                    <button class="viewer-step viewer-prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12.2 C14.5 11.8 9.6 12.1 5.4 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.6 6.4 C8.6 8.4 6.8 10.4 5.2 12 C7 13.7 8.8 15.6 10.4 17.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button class="viewer-step viewer-next" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:scaleX(-1)"><path d="M19 12.2 C14.5 11.8 9.6 12.1 5.4 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.6 6.4 C8.6 8.4 6.8 10.4 5.2 12 C7 13.7 8.8 15.6 10.4 17.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button class="viewer-random" id="viewerRandom" type="button" aria-label="Random"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle class="pip-accent" cx="20.1" cy="20.2" r="2.7"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg><span>Random</span></button>
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- Roll the dice: one random pick from the current tab -->
-    <div id="dice-modal" class="dice-modal" role="dialog" aria-modal="true" aria-labelledby="diceTitle">
-        <div class="dice-backdrop"></div>
-        <div class="dice-card">
-            <button class="dice-close" type="button" aria-label="Close">&times;</button>
-            <div class="dice-kicker" id="diceKicker">From the bookshelf</div>
-            <div class="dice-visual" id="diceVisual"></div>
-            <h2 class="dice-title" id="diceTitle"></h2>
-            <p class="dice-sub" id="diceSub"></p>
-            <button class="dice-more" id="diceMore" type="button" hidden>Read my notes</button>
-            <div class="dice-footer">
-                <span class="dice-count" id="diceCount"></span>
-                <div class="dice-actions">
-                    <button class="dice-again" id="diceAgain" type="button"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle class="pip-accent" cx="20.1" cy="20.2" r="2.7"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg>Roll again</button>
-                    <span class="dice-hint" aria-hidden="true">or press <kbd>R</kbd></span>
-                </div>
-            </div>
-        </div>
+        <button class="viewer-arrow viewer-next" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:scaleX(-1)"><path d="M19 12.2 C14.5 11.8 9.6 12.1 5.4 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.6 6.4 C8.6 8.4 6.8 10.4 5.2 12 C7 13.7 8.8 15.6 10.4 17.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
 
     <script>
@@ -2457,7 +2378,6 @@
 
             // Store book data and add click handler
             item.dataset.bookIndex = index;
-            item.addEventListener('click', () => openBookModal(index));
 
             bookGrid.appendChild(item);
         });
@@ -3032,14 +2952,8 @@
         // Newcomers see the top category open so the layout explains itself.
         toggleNycRow(nycIndex.querySelector('.nyc-row'));
 
-        // Book Modal
-        const bookModal = document.getElementById('book-modal');
-        const bookModalImage = bookModal.querySelector('.book-modal-image');
-        const bookModalTitle = bookModal.querySelector('.book-modal-title');
-        const bookModalAuthor = bookModal.querySelector('.book-modal-author');
-        const bookModalBuyBtn = bookModal.querySelector('.book-modal-buy-btn');
-        const bookModalDescription = bookModal.querySelector('.book-modal-description');
-        const defaultBookDescription = bookModalDescription.innerHTML;
+        // Books without personal notes yet show this in the viewer
+        const defaultBookDescription = '<p>A thought-provoking read that challenges conventional wisdom and offers fresh perspectives on its subject matter. This book combines compelling storytelling with deep insights, making it both an enjoyable and enriching experience. Whether you\'re new to the topic or well-versed in it, you\'ll find something valuable within these pages.</p>';
 
         // Personal descriptions, keyed by book title. Books not listed here show the default description.
         const bookDescriptions = {
@@ -3098,43 +3012,6 @@
                 <p>I read this book about seven years before writing this description of it, but I vividly remember scenes where they eat beans and tortillas together around a campfire. I was reminded of this in college when I went camping on the Appalachian Trail in Virginia with some friends and used the fire to cook bean, cheese, and tuna quesadillas for dinner one night.</p>`
         };
 
-        function openBookModal(bookIndex) {
-            const book = books[bookIndex];
-            bookModalImage.src = book.imageUrl || `images/book covers/${book.fileName}`;
-            bookModalImage.alt = book.title;
-            bookModalTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
-            bookModalAuthor.textContent = `by ${book.author}`;
-            bookModalDescription.innerHTML = bookDescriptions[book.title] || defaultBookDescription;
-            bookModalDescription.scrollTop = 0;
-            bookModal.querySelector('.book-modal-content').scrollTop = 0;
-
-            // Generate Amazon affiliate link
-            if (book.asin) {
-                bookModalBuyBtn.href = `https://www.amazon.com/dp/${book.asin}?tag=perrykramer5-20`;
-            } else {
-                // Fallback to search if no ASIN
-                const searchQuery = encodeURIComponent(`${book.title} ${book.author}`);
-                bookModalBuyBtn.href = `https://www.amazon.com/s?k=${searchQuery}&tag=perrykramer5-20`;
-            }
-
-            bookModal.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeBookModal() {
-            bookModal.classList.remove('active');
-            document.body.style.overflow = '';
-        }
-
-        // Book modal close handlers
-        bookModal.querySelector('.book-modal-close').addEventListener('click', closeBookModal);
-        bookModal.querySelector('.book-modal-backdrop').addEventListener('click', closeBookModal);
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && bookModal.classList.contains('active')) {
-                closeBookModal();
-            }
-        });
-
         // Theme toggle functionality
         const themeToggle = document.querySelector('.theme-toggle');
         const html = document.documentElement;
@@ -3182,33 +3059,40 @@
             });
         });
 
-        // ---------- Roll the dice ----------
-        // Picks a random item from what's visible in the current tab (respecting the active filter),
-        // and goes through every item once before any repeats.
+        // ---------- Viewer ----------
+        // One card for every tab that has items: click an item to open it, ← → to browse in grid
+        // order (only what the active filter shows, wrapping at the ends), R or the dice for a random
+        // pick (every item once before repeats). R also opens the viewer straight from the page.
         (function () {
+            const viewer = document.getElementById('viewer');
+            const card = viewer.querySelector('.viewer-card');
+            const body = viewer.querySelector('.viewer-body');
+            const vVisual = document.getElementById('viewerVisual');
+            const vKicker = document.getElementById('viewerKicker');
+            const vTitle = document.getElementById('viewerTitle');
+            const vSub = document.getElementById('viewerSub');
+            const vExtra = document.getElementById('viewerExtra');
+            const vCount = document.getElementById('viewerCount');
+            const randomBtn = document.getElementById('viewerRandom');
             const diceBtn = document.getElementById('diceBtn');
-            const diceModal = document.getElementById('dice-modal');
-            const diceCard = diceModal.querySelector('.dice-card');
-            const diceKicker = document.getElementById('diceKicker');
-            const diceVisual = document.getElementById('diceVisual');
-            const diceTitle = document.getElementById('diceTitle');
-            const diceSub = document.getElementById('diceSub');
-            const diceMore = document.getElementById('diceMore');
-            const diceCount = document.getElementById('diceCount');
-            const diceAgain = document.getElementById('diceAgain');
-            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': 'From my adventures' };
+            const TABS = { 'bookshelf': '.grid-item', 'mental-models': '.grid-item', 'adventures': '.photo-item' };
 
-            let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
+            let tabId = null, current = null, opener = null;
+            let bag = [], bagKey = '';
 
             function activeTabId() {
                 const t = document.querySelector('.tab-content.active');
                 return t ? t.id : null;
             }
 
-            function pool(tabId) {
-                const tab = document.getElementById(tabId);
-                const selector = tabId === 'adventures' ? '.photo-item' : '.grid-item';
-                return Array.from(tab.querySelectorAll(selector)).filter(el => el.style.display !== 'none');
+            // What's visible right now, in the order it's laid out
+            function list(id) {
+                return Array.from(document.querySelectorAll(`#${id} ${TABS[id]}`)).filter(el => el.style.display !== 'none');
+            }
+
+            function filterKey(id) {
+                const f = document.querySelector(`#${id} .filter-btn.active`);
+                return id + ':' + (f ? f.dataset.filter : 'all');
             }
 
             function shuffle(arr) {
@@ -3219,137 +3103,224 @@
                 return arr;
             }
 
-            function next(tabId) {
-                const items = pool(tabId);
-                const filter = document.querySelector(`#${tabId} .filter-btn.active`);
-                const key = tabId + ':' + (filter ? filter.dataset.filter : 'all');
-                if (key !== bagKey) { bagKey = key; bag = []; seen = 0; last = null; }
-                if (!bag.length) {
-                    bag = shuffle(items.slice());
-                    // Don't show the same thing twice in a row across a reshuffle
-                    if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop());
-                    seen = 0;
-                }
-                poolSize = items.length;
-                last = bag.pop();
-                seen++;
-                return last;
+            function randomItem(id) {
+                const items = list(id);
+                const key = filterKey(id);
+                if (key !== bagKey) { bagKey = key; bag = []; }
+                bag = bag.filter(el => items.includes(el) && el !== current);
+                if (!bag.length) bag = shuffle(items.filter(el => el !== current));
+                return bag.pop() || current;
             }
 
-            function render(tabId, item) {
-                diceKicker.textContent = rollableTabs[tabId];
-                diceVisual.innerHTML = '';
-                diceMore.hidden = true;
-                currentBook = null;
+            function categoryLabel(item) {
+                const cat = item.dataset.category;
+                const btn = cat && document.querySelector(`#mental-models .filter-btn[data-filter="${cat}"]`);
+                return btn ? btn.textContent.trim() : '';
+            }
+
+            function render(item) {
+                vVisual.innerHTML = '';
+                vExtra.innerHTML = '';
+                vSub.textContent = '';
 
                 if (tabId === 'bookshelf') {
                     const book = books[item.dataset.bookIndex];
+                    card.dataset.kind = 'book';
                     const img = document.createElement('img');
                     img.className = 'book-cover-art';
                     img.alt = book.title;
                     img.src = book.imageUrl || `images/book covers/${book.fileName}`;
-                    diceVisual.appendChild(img);
-                    diceTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
-                    diceSub.textContent = `by ${book.author}`;
-                    currentBook = Number(item.dataset.bookIndex);
-                    diceMore.textContent = bookDescriptions[book.title] ? 'Read my notes' : 'More about this book';
-                    diceMore.hidden = false;
+                    vVisual.appendChild(img);
+                    vKicker.textContent = 'From the bookshelf';
+                    vTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
+                    vSub.textContent = `by ${book.author}`;
+                    const notes = document.createElement('div');
+                    notes.className = 'viewer-notes';
+                    notes.innerHTML = bookDescriptions[book.title] || defaultBookDescription;
+                    const buy = document.createElement('a');
+                    buy.className = 'viewer-buy';
+                    buy.target = '_blank';
+                    buy.rel = 'noopener';
+                    buy.textContent = 'Buy on Amazon ↗';
+                    buy.href = book.asin
+                        ? `https://www.amazon.com/dp/${book.asin}?tag=perrykramer5-20`
+                        : `https://www.amazon.com/s?k=${encodeURIComponent(`${book.title} ${book.author}`)}&tag=perrykramer5-20`;
+                    vExtra.append(notes, buy);
                 } else if (tabId === 'mental-models') {
+                    card.dataset.kind = 'model';
+                    const art = document.createElement('div');
+                    art.className = 'model-art';
                     const icon = item.querySelector('.sketch-icon');
-                    if (icon) diceVisual.appendChild(icon.cloneNode(true));
-                    diceTitle.textContent = item.querySelector('.model-title').textContent;
+                    if (icon) art.appendChild(icon.cloneNode(true));
+                    vVisual.appendChild(art);
+                    const cat = categoryLabel(item);
+                    vKicker.textContent = cat ? `Mental model · ${cat}` : 'Mental model';
+                    vTitle.textContent = item.querySelector('.model-title').textContent;
                     const desc = item.querySelector('.model-description');
-                    diceSub.textContent = desc ? desc.textContent : '';
+                    vSub.textContent = desc ? desc.textContent : '';
+                    vExtra.innerHTML = '<div class="viewer-stamp"><strong>Full write-up coming soon!</strong><span>Where I picked it up, how I use it, and examples.</span></div>';
                 } else {
+                    card.dataset.kind = 'photo';
                     const src = item.querySelector('img');
                     const img = document.createElement('img');
                     img.className = 'photo-art';
                     img.src = src.src;
                     img.alt = src.alt;
-                    diceVisual.appendChild(img);
-                    diceTitle.textContent = item.querySelector('.photo-caption').textContent;
-                    diceSub.textContent = '';
+                    vVisual.appendChild(img);
+                    vKicker.textContent = 'From my adventures';
+                    vTitle.textContent = item.querySelector('.photo-caption').textContent;
                 }
 
-                diceCount.textContent = poolSize > 1 ? `${seen} of ${poolSize}` : '';
-                diceCard.classList.remove('deal');
-                void diceCard.offsetWidth; // restart the deal animation
-                diceCard.classList.add('deal');
-                diceCard.scrollTop = 0;
+                const items = list(tabId);
+                const i = items.indexOf(item);
+                vCount.textContent = items.length > 1 ? `${i + 1} of ${items.length}` : '';
+                body.scrollTop = 0;
+                preloadNeighbours(items, i);
+            }
+
+            function preloadNeighbours(items, i) {
+                if (tabId === 'mental-models' || items.length < 2) return;
+                [items[(i + 1) % items.length], items[(i - 1 + items.length) % items.length]].forEach(el => {
+                    const src = tabId === 'bookshelf'
+                        ? (books[el.dataset.bookIndex].imageUrl || `images/book covers/${books[el.dataset.bookIndex].fileName}`)
+                        : el.querySelector('img').src;
+                    new Image().src = src;
+                });
+            }
+
+            function animate(el, cls) {
+                el.classList.remove('deal', 'from-left', 'from-right');
+                void el.offsetWidth; // restart the animation
+                el.classList.add(cls);
+            }
+
+            function show(item, how) {
+                current = item;
+                render(item);
+                if (how === 'random') animate(card, 'deal');
+                else if (how === 'next') animate(body, 'from-right');
+                else if (how === 'prev') animate(body, 'from-left');
+                if (!viewer.classList.contains('active')) {
+                    opener = document.activeElement;
+                    viewer.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                    if (how !== 'random') animate(card, 'deal');
+                    card.focus({ preventScroll: true });
+                }
+            }
+
+            function open(item) {
+                tabId = item.closest('.tab-content').id;
+                show(item, 'open');
+            }
+
+            function step(dir) {
+                const items = list(tabId);
+                if (!items.length) return;
+                let i = items.indexOf(current);
+                if (i === -1) i = 0;
+                show(items[(i + dir + items.length) % items.length], dir > 0 ? 'next' : 'prev');
             }
 
             function spin(btn) {
+                if (!btn) return;
                 btn.classList.remove('is-rolling');
                 void btn.offsetWidth;
                 btn.classList.add('is-rolling');
                 setTimeout(() => btn.classList.remove('is-rolling'), 600);
             }
 
-            function roll(fromBtn) {
-                const tabId = activeTabId();
-                if (!rollableTabs[tabId]) return;
-                const item = next(tabId);
+            function roll(btn) {
+                const id = viewer.classList.contains('active') ? tabId : activeTabId();
+                if (!TABS[id]) return;
+                tabId = id;
+                const item = randomItem(id);
                 if (!item) return;
-                spin(fromBtn);
-                render(tabId, item);
-                if (!diceModal.classList.contains('active')) {
-                    diceModal.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                    diceAgain.focus();
-                }
+                spin(btn);
+                show(item, 'random');
             }
 
-            function closeDice() {
-                diceModal.classList.remove('active');
+            function close() {
+                viewer.classList.remove('active');
                 document.body.style.overflow = '';
-                diceBtn.focus();
+                if (opener && opener.focus) opener.focus({ preventScroll: true });
             }
+
+            function pressKey(key) {
+                const kbd = viewer.querySelector(`.viewer-hints kbd[data-key="${key}"]`);
+                if (!kbd) return;
+                kbd.classList.add('pressed');
+                setTimeout(() => kbd.classList.remove('pressed'), 160);
+            }
+
+            // Click any book, model or photo to open it
+            Object.keys(TABS).forEach(id => {
+                const tab = document.getElementById(id);
+                if (!tab) return;
+                tab.addEventListener('click', (e) => {
+                    const item = e.target.closest(TABS[id]);
+                    if (item && tab.contains(item)) open(item);
+                });
+            });
+            // Kept so older code paths that open a book by index still work
+            window.openBookModal = (bookIndex) => {
+                const item = document.querySelector(`#bookshelf .grid-item[data-book-index="${bookIndex}"]`);
+                if (item) open(item);
+            };
+
+            viewer.querySelectorAll('.viewer-prev').forEach(b => b.addEventListener('click', () => step(-1)));
+            viewer.querySelectorAll('.viewer-next').forEach(b => b.addEventListener('click', () => step(1)));
+            randomBtn.addEventListener('click', () => roll(randomBtn));
+            diceBtn.addEventListener('click', () => roll(diceBtn));
+            viewer.querySelector('.viewer-close').addEventListener('click', close);
+            viewer.querySelector('.viewer-backdrop').addEventListener('click', close);
+
+            // Swipe left/right on phones
+            let touchX = null, touchY = null;
+            card.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+            card.addEventListener('touchend', (e) => {
+                if (touchX === null) return;
+                const dx = e.changedTouches[0].clientX - touchX;
+                const dy = e.changedTouches[0].clientY - touchY;
+                touchX = null;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+            }, { passive: true });
+
+            function typing(el) {
+                return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+            }
+
+            window.addEventListener('keydown', (e) => {
+                if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+                const isR = e.key === 'r' || e.key === 'R';
+                if (!viewer.classList.contains('active')) {
+                    // R on a browsable tab rolls straight away
+                    if (isR && TABS[activeTabId()]) { e.preventDefault(); roll(diceBtn); }
+                    return;
+                }
+                if (e.key === 'Escape') { e.preventDefault(); close(); }
+                else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); pressKey('ArrowRight'); }
+                else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); pressKey('ArrowLeft'); }
+                else if (isR) { e.preventDefault(); roll(randomBtn); pressKey('r'); }
+                else if (e.key === 'Tab') {
+                    // Keep focus inside the viewer
+                    const f = Array.from(viewer.querySelectorAll('button, a[href]')).filter(el => el.offsetParent !== null);
+                    if (!f.length) return;
+                    const first = f[0], last = f[f.length - 1];
+                    if (e.shiftKey && (document.activeElement === first || document.activeElement === card)) { e.preventDefault(); last.focus(); }
+                    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+                }
+            }, true);
 
             // Only show the die on tabs it can roll
             function syncButton() {
-                diceBtn.hidden = !rollableTabs[activeTabId()];
+                diceBtn.hidden = !TABS[activeTabId()];
+                if (viewer.classList.contains('active') && activeTabId() !== tabId) close();
             }
-            // Re-check whenever the active tab changes, however it changed (clicks, links, back/forward)
+            document.addEventListener('tabchange', syncButton);
             const tabWatcher = new MutationObserver(syncButton);
             document.querySelectorAll('.tab-content').forEach(tc => tabWatcher.observe(tc, { attributes: true, attributeFilter: ['class'] }));
             syncButton();
-
-            diceBtn.addEventListener('click', () => roll(diceBtn));
-            diceAgain.addEventListener('click', () => roll(diceAgain));
-            diceModal.querySelector('.dice-close').addEventListener('click', closeDice);
-            diceModal.querySelector('.dice-backdrop').addEventListener('click', closeDice);
-
-            // Book notes open on top of the dice card; closing them lands back on the card
-            diceMore.addEventListener('click', () => { if (currentBook !== null) openBookModal(currentBook); });
-            ['.book-modal-close', '.book-modal-backdrop'].forEach(sel =>
-                bookModal.querySelector(sel).addEventListener('click', () => {
-                    if (diceModal.classList.contains('active')) document.body.style.overflow = 'hidden';
-                })
-            );
-
-            // Esc closes the top layer only; R or Space rolls again
-            window.addEventListener('keydown', (e) => {
-                if (!diceModal.classList.contains('active')) return;
-                if (bookModal.classList.contains('active')) {
-                    if (e.key === 'Escape') {
-                        e.stopImmediatePropagation();
-                        closeBookModal();
-                        document.body.style.overflow = 'hidden';
-                    }
-                    return;
-                }
-                if (e.key === 'Escape') { closeDice(); }
-                else if ((e.key === 'r' || e.key === 'R' || e.key === ' ') && !e.metaKey && !e.ctrlKey) {
-                    if (e.key === ' ' && document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement !== diceAgain) return;
-                    e.preventDefault();
-                    roll(diceAgain);
-                    if (e.key !== ' ') {
-                        const key = diceModal.querySelector('.dice-hint kbd');
-                        key.classList.add('pressed');
-                        setTimeout(() => key.classList.remove('pressed'), 160);
-                    }
-                }
-            }, true);
         })();
     </script>
 </body>
