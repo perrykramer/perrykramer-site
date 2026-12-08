@@ -3032,6 +3032,47 @@
         // Newcomers see the top category open so the layout explains itself.
         toggleNycRow(nycIndex.querySelector('.nyc-row'));
 
+        // Scroll-driven accordion: as you scroll down, the next category opens and the
+        // previous one closes (and the reverse going up). A row becomes active once its
+        // top passes a line 40% down the viewport; near the end of the page the line
+        // slides toward the bottom so the last rows can open too. Changes only follow
+        // the scroll direction, so the layout shifting can't make rows flip back and
+        // forth. While heights animate, the newly opened row is pinned in place with an
+        // instant scrollBy (the page uses smooth scrolling) so nothing jumps.
+        (() => {
+            let pinUntil = 0, ticking = false, lastY = window.scrollY;
+            const update = () => {
+                ticking = false;
+                const y = window.scrollY, dir = Math.sign(y - lastY);
+                lastY = y;
+                if (!nycIndex.offsetParent || !dir || performance.now() < pinUntil) return;
+                const vh = window.innerHeight;
+                const remaining = document.documentElement.scrollHeight - (y + vh);
+                const line = vh * 0.4 + Math.max(0, vh * 0.6 - remaining);
+                const all = [...nycIndex.querySelectorAll('.nyc-row')];
+                let t = 0;
+                all.forEach((r, i) => { if (r.getBoundingClientRect().top <= line) t = i; });
+                const cur = all.findIndex(r => r.classList.contains('open'));
+                if (cur !== -1 && (dir > 0 ? t <= cur : t >= cur)) return;
+                const row = all[t];
+                const startTop = row.getBoundingClientRect().top;
+                toggleNycRow(row);
+                pinUntil = performance.now() + 500;
+                const step = () => {
+                    const drift = row.getBoundingClientRect().top - startTop;
+                    if (Math.abs(drift) > 0.5) window.scrollBy({ top: drift, behavior: 'instant' });
+                    if (performance.now() < pinUntil) requestAnimationFrame(step);
+                    else lastY = window.scrollY;
+                };
+                requestAnimationFrame(step);
+            };
+            window.addEventListener('scroll', () => {
+                if (!ticking) { ticking = true; requestAnimationFrame(update); }
+            }, { passive: true });
+            // A click is a deliberate choice: give it a moment before scrolling can override it.
+            nycIndex.addEventListener('click', () => { pinUntil = performance.now() + 600; });
+        })();
+
         // Book Modal
         const bookModal = document.getElementById('book-modal');
         const bookModalImage = bookModal.querySelector('.book-modal-image');
