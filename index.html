@@ -2570,47 +2570,132 @@
             bookGrid.appendChild(item);
         });
 
-        // Tab switching
+        // Tab switching + URL routing
+        // Each section has its own path: /bookshelf, /mental-models, /adventures, /nyc-top-3s.
+        // On perrykramer.com the URL is a clean path (History API; 404.html sends unknown paths
+        // back here). Anywhere else (previews, opening the file locally) it falls back to #hash.
+        // A hash after the path (e.g. /mental-models#leverage) is kept for future item links.
         const tabs = document.querySelectorAll('.tab');
         const tabContents = document.querySelectorAll('.tab-content');
+        const SECTIONS = {
+            'bookshelf': 'Bookshelf',
+            'mental-models': 'Mental Models',
+            'adventures': 'Adventures',
+            'nyc-top-3s': "NYC Top 3's"
+        };
+        const SITE_TITLE = 'Perry Kramer';
+        const useCleanPaths = /(^|\.)perrykramer\.com$/.test(location.hostname);
 
-        tabs.forEach(tab => {
-            tab.addEventListener('click', () => {
-                tabs.forEach(t => t.classList.remove('active'));
-                tabContents.forEach(tc => tc.classList.remove('active'));
+        function sectionUrl(tabId) {
+            return useCleanPaths ? '/' + tabId : '#' + tabId;
+        }
 
-                tab.classList.add('active');
-                const tabId = tab.getAttribute('data-tab');
-                const targetTab = document.getElementById(tabId);
-                if (targetTab) {
-                    targetTab.classList.add('active');
-                }
-            });
+        // Read the section from the current URL; null means the home page.
+        function sectionFromUrl() {
+            if (useCleanPaths) {
+                const slug = location.pathname.replace(/^\/+|\/+$/g, '');
+                if (SECTIONS[slug]) return slug;
+                // Old-style links like perrykramer.com/#mental-models still work
+                const legacy = location.hash.slice(1);
+                return SECTIONS[legacy] ? legacy : null;
+            }
+            const h = location.hash.slice(1);
+            return SECTIONS[h] ? h : null;
+        }
+
+        function activateTab(tabId) {
+            const tabButton = document.querySelector(`.tab[data-tab="${tabId}"]`);
+            const tabContent = document.getElementById(tabId);
+            if (!tabButton || !tabContent) return;
+            tabs.forEach(t => t.classList.remove('active'));
+            tabContents.forEach(tc => tc.classList.remove('active'));
+            tabButton.classList.add('active');
+            tabContent.classList.add('active');
+            document.title = SECTIONS[tabId] ? `${SECTIONS[tabId]} · ${SITE_TITLE}` : SITE_TITLE;
+            // Lets other features (like Roll the dice) react to any tab change, including back/forward
+            document.dispatchEvent(new CustomEvent('tabchange', { detail: { tab: tabId } }));
+        }
+
+        function goToSection(tabId, { scroll = false } = {}) {
+            activateTab(tabId);
+            const url = sectionUrl(tabId);
+            if (useCleanPaths ? location.pathname !== url : location.hash !== url) {
+                history.pushState({ tab: tabId }, '', url);
+            }
+            if (scroll) {
+                const tabbedSection = document.querySelector('.tabbed-section');
+                if (tabbedSection) tabbedSection.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function scrollToTabs(behavior) {
+            const tabbedSection = document.querySelector('.tabbed-section');
+            if (tabbedSection) tabbedSection.scrollIntoView({ behavior });
+        }
+
+        // Give every section link a real, shareable href (works for middle-click / copy link)
+        document.querySelectorAll('.tab-link').forEach(link => {
+            link.setAttribute('href', sectionUrl(link.getAttribute('data-tab')));
         });
 
-        // Handle CTA links that switch tabs
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => goToSection(tab.getAttribute('data-tab')));
+        });
+
+        // Nav and hero links: switch tab and scroll down to it
         document.querySelectorAll('.tab-link').forEach(link => {
             link.addEventListener('click', (e) => {
                 e.preventDefault();
-                const tabId = link.getAttribute('data-tab');
-
-                // Switch to the correct tab
-                tabs.forEach(t => t.classList.remove('active'));
-                tabContents.forEach(tc => tc.classList.remove('active'));
-
-                const tabButton = document.querySelector(`.tab[data-tab="${tabId}"]`);
-                const tabContent = document.getElementById(tabId);
-
-                if (tabButton) tabButton.classList.add('active');
-                if (tabContent) tabContent.classList.add('active');
-
-                // Scroll to the tabbed section
-                const tabbedSection = document.querySelector('.tabbed-section');
-                if (tabbedSection) {
-                    tabbedSection.scrollIntoView({ behavior: 'smooth' });
-                }
+                goToSection(link.getAttribute('data-tab'), { scroll: true });
             });
         });
+
+        // Logo goes back to the home page
+        const logo = document.querySelector('nav .logo');
+        if (logo) {
+            logo.setAttribute('href', useCleanPaths ? '/' : '#');
+            logo.addEventListener('click', (e) => {
+                e.preventDefault();
+                history.pushState({}, '', useCleanPaths ? '/' : location.pathname + location.search);
+                activateTab('bookshelf');
+                document.title = SITE_TITLE;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+
+        // Back / forward buttons
+        window.addEventListener('popstate', () => {
+            const tabId = sectionFromUrl();
+            activateTab(tabId || 'bookshelf');
+            if (!tabId) document.title = SITE_TITLE;
+        });
+        if (!useCleanPaths) {
+            window.addEventListener('hashchange', () => {
+                const tabId = sectionFromUrl();
+                if (tabId) activateTab(tabId);
+            });
+        }
+
+        // On load: 404.html redirects /mental-models to /?p=mental-models; put the clean path back
+        (function restoreFromRedirect() {
+            const params = new URLSearchParams(location.search);
+            const p = params.get('p');
+            if (p === null || !useCleanPaths) return;
+            const slug = p.replace(/^\/+|\/+$/g, '');
+            history.replaceState(null, '', SECTIONS[slug] ? '/' + slug + location.hash : '/' + location.hash);
+        })();
+
+        // On load: open the section named in the URL and jump to it
+        (function initialSection() {
+            const tabId = sectionFromUrl();
+            if (!tabId) return;
+            activateTab(tabId);
+            // Upgrade old /#mental-models links to the clean path
+            if (useCleanPaths && location.pathname === '/' && location.hash.slice(1) === tabId) {
+                history.replaceState(null, '', '/' + tabId);
+            }
+            requestAnimationFrame(() => scrollToTabs('auto'));
+        })();
 
         // Filter functionality
         const filterBtns = document.querySelectorAll('.filter-btn');

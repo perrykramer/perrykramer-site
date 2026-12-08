@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Perry Kramer</title>
+    <script>
+        // GitHub Pages serves this page for any path that has no file, such as /mental-models.
+        // Send the visitor to the home page with the path in ?p=, and index.html
+        // puts the clean URL back and opens the right section.
+        (function () {
+            var l = window.location;
+            l.replace(
+                l.protocol + '//' + l.host + '/?p=' +
+                encodeURIComponent(l.pathname.replace(/^\/+/, '')) +
+                l.hash
+            );
+        })();
+    </script>
+</head>
+<body></body>
+</html>
