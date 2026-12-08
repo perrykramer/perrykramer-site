@@ -3029,6 +3029,8 @@
             if (!row || e.target.closest('.nyc-more')) return;
             toggleNycRow(row);
         });
+        // Newcomers see the top category open so the layout explains itself.
+        toggleNycRow(nycIndex.querySelector('.nyc-row'));
 
         // Book Modal
         const bookModal = document.getElementById('book-modal');
