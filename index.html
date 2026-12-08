@@ -1324,6 +1324,194 @@
                 gap: 1.5rem;
             }
         }
+
+        /* ---------- Roll the dice ---------- */
+        .tabs { align-items: center; }
+
+        .dice-btn {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.45rem 1rem 0.45rem 0.6rem;
+            background: none;
+            border: 1.5px solid var(--text-primary);
+            border-radius: 999px;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s, opacity 0.2s;
+        }
+
+        .dice-btn:hover { background: var(--text-primary); color: var(--bg-primary); }
+        .dice-btn[hidden] { display: none; }
+
+        .dice-icon { width: 26px; height: 26px; display: block; flex-shrink: 0; }
+        .dice-icon .pip-accent { fill: #b8321f; }
+
+        .dice-btn:hover .dice-icon,
+        .dice-again:hover .dice-icon { animation: dice-wobble 0.5s ease-in-out; }
+
+        .is-rolling .dice-icon { animation: dice-tumble 0.55s cubic-bezier(.3,.7,.4,1); }
+
+        @keyframes dice-wobble {
+            0%, 100% { transform: rotate(0); }
+            30% { transform: rotate(-14deg); }
+            65% { transform: rotate(10deg); }
+        }
+
+        @keyframes dice-tumble {
+            0% { transform: rotate(0) scale(1); }
+            40% { transform: rotate(250deg) scale(1.2); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        .dice-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1900;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .dice-modal.active { display: flex; }
+
+        .dice-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 18, 16, 0.55);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+
+        /* The drawn card: paper, ink, one vermilion accent. Stays paper in dark mode. */
+        .dice-card {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background: #f3eee3;
+            color: #2a2622;
+            border-radius: 6px;
+            padding: 2.25rem 2rem 1.5rem;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+            text-align: center;
+        }
+
+        .dice-card.deal { animation: dice-deal 0.45s cubic-bezier(.2,.8,.3,1); }
+
+        @keyframes dice-deal {
+            0% { opacity: 0; transform: translateY(18px) rotate(-3deg) scale(0.96); }
+            100% { opacity: 1; transform: none; }
+        }
+
+        .dice-close {
+            position: absolute;
+            top: 0.6rem;
+            right: 0.75rem;
+            background: none;
+            border: none;
+            font-size: 1.6rem;
+            line-height: 1;
+            color: #8a8276;
+            cursor: pointer;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .dice-close:hover { color: #141210; }
+
+        .dice-kicker {
+            font-size: 0.7rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #b8321f;
+            margin-bottom: 1.25rem;
+        }
+
+        .dice-visual { display: flex; justify-content: center; margin-bottom: 1.25rem; }
+
+        .dice-visual .book-cover-art {
+            width: 170px;
+            aspect-ratio: 2/3;
+            object-fit: cover;
+            border-radius: 2px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+        }
+
+        .dice-visual .sketch-icon { width: 190px; height: 190px; max-height: none; }
+
+        .dice-visual .photo-art {
+            max-width: 100%;
+            max-height: 52vh;
+            border-radius: 3px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+        }
+
+        .dice-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            line-height: 1.25;
+            color: #141210;
+            margin: 0 0 0.35rem;
+        }
+
+        .dice-sub { font-size: 0.9rem; color: #6b645a; margin: 0; }
+
+        .dice-more {
+            display: inline-block;
+            margin-top: 0.9rem;
+            background: none;
+            border: none;
+            border-bottom: 1.5px solid #b8321f;
+            padding: 0 0 2px;
+            font-size: 0.85rem;
+            color: #141210;
+            cursor: pointer;
+        }
+
+        .dice-more[hidden] { display: none; }
+
+        .dice-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 1.75rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(20, 18, 16, 0.12);
+        }
+
+        .dice-count { font-size: 0.75rem; color: #8a8276; }
+
+        .dice-again {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.55rem 1.1rem 0.55rem 0.7rem;
+            background: #141210;
+            color: #f3eee3;
+            border: none;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .dice-again:hover { background: #b8321f; }
+        .dice-again:hover .pip-accent { fill: #f3eee3; }
+
+        @media (max-width: 768px) {
+            .dice-btn span { display: none; }
+            .dice-btn { padding: 0.4rem; }
+            .dice-card { padding: 2rem 1.25rem 1.25rem; }
+            .dice-visual .sketch-icon { width: 150px; height: 150px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .dice-icon, .dice-card.deal { animation: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -1467,6 +1655,7 @@
             <button class="tab" data-tab="mental-models">Mental Models</button>
             <button class="tab" data-tab="adventures">Adventures</button>
             <button class="tab" data-tab="nyc-top-3s">NYC Top 3's</button>
+            <button class="dice-btn" id="diceBtn" type="button" aria-label="Roll the dice: show a random pick from this tab" title="Show me a random one"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle class="pip-accent" cx="20.1" cy="20.2" r="2.7"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg><span>Roll the dice</span></button>
         </div>
 
         <div id="bookshelf" class="tab-content active">
@@ -2150,6 +2339,23 @@
         </div>
     </div>
 
+    <!-- Roll the dice: one random pick from the current tab -->
+    <div id="dice-modal" class="dice-modal" role="dialog" aria-modal="true" aria-labelledby="diceTitle">
+        <div class="dice-backdrop"></div>
+        <div class="dice-card">
+            <button class="dice-close" type="button" aria-label="Close">&times;</button>
+            <div class="dice-kicker" id="diceKicker">From the bookshelf</div>
+            <div class="dice-visual" id="diceVisual"></div>
+            <h2 class="dice-title" id="diceTitle"></h2>
+            <p class="dice-sub" id="diceSub"></p>
+            <button class="dice-more" id="diceMore" type="button" hidden>Read my notes</button>
+            <div class="dice-footer">
+                <span class="dice-count" id="diceCount"></span>
+                <button class="dice-again" id="diceAgain" type="button"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle class="pip-accent" cx="20.1" cy="20.2" r="2.7"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg>Roll again</button>
+            </div>
+        </div>
+    </div>
+
     <script>
                 const books = [
             {title: "1984", author: "George Orwell", year: 1949, fileName: "1984.jpg", tags: ["fiction", "classic", "dystopian"], asin: "0451524934"},
@@ -2829,6 +3035,169 @@
                 }, 3000);
             });
         });
+
+        // ---------- Roll the dice ----------
+        // Picks a random item from what's visible in the current tab (respecting the active filter),
+        // and goes through every item once before any repeats.
+        (function () {
+            const diceBtn = document.getElementById('diceBtn');
+            const diceModal = document.getElementById('dice-modal');
+            const diceCard = diceModal.querySelector('.dice-card');
+            const diceKicker = document.getElementById('diceKicker');
+            const diceVisual = document.getElementById('diceVisual');
+            const diceTitle = document.getElementById('diceTitle');
+            const diceSub = document.getElementById('diceSub');
+            const diceMore = document.getElementById('diceMore');
+            const diceCount = document.getElementById('diceCount');
+            const diceAgain = document.getElementById('diceAgain');
+            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': 'From my adventures' };
+
+            let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
+
+            function activeTabId() {
+                const t = document.querySelector('.tab-content.active');
+                return t ? t.id : null;
+            }
+
+            function pool(tabId) {
+                const tab = document.getElementById(tabId);
+                const selector = tabId === 'adventures' ? '.photo-item' : '.grid-item';
+                return Array.from(tab.querySelectorAll(selector)).filter(el => el.style.display !== 'none');
+            }
+
+            function shuffle(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function next(tabId) {
+                const items = pool(tabId);
+                const filter = document.querySelector(`#${tabId} .filter-btn.active`);
+                const key = tabId + ':' + (filter ? filter.dataset.filter : 'all');
+                if (key !== bagKey) { bagKey = key; bag = []; seen = 0; last = null; }
+                if (!bag.length) {
+                    bag = shuffle(items.slice());
+                    // Don't show the same thing twice in a row across a reshuffle
+                    if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop());
+                    seen = 0;
+                }
+                poolSize = items.length;
+                last = bag.pop();
+                seen++;
+                return last;
+            }
+
+            function render(tabId, item) {
+                diceKicker.textContent = rollableTabs[tabId];
+                diceVisual.innerHTML = '';
+                diceMore.hidden = true;
+                currentBook = null;
+
+                if (tabId === 'bookshelf') {
+                    const book = books[item.dataset.bookIndex];
+                    const img = document.createElement('img');
+                    img.className = 'book-cover-art';
+                    img.alt = book.title;
+                    img.src = book.imageUrl || `images/book covers/${book.fileName}`;
+                    diceVisual.appendChild(img);
+                    diceTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
+                    diceSub.textContent = `by ${book.author}`;
+                    currentBook = Number(item.dataset.bookIndex);
+                    diceMore.textContent = bookDescriptions[book.title] ? 'Read my notes' : 'More about this book';
+                    diceMore.hidden = false;
+                } else if (tabId === 'mental-models') {
+                    const icon = item.querySelector('.sketch-icon');
+                    if (icon) diceVisual.appendChild(icon.cloneNode(true));
+                    diceTitle.textContent = item.querySelector('.model-title').textContent;
+                    const desc = item.querySelector('.model-description');
+                    diceSub.textContent = desc ? desc.textContent : '';
+                } else {
+                    const src = item.querySelector('img');
+                    const img = document.createElement('img');
+                    img.className = 'photo-art';
+                    img.src = src.src;
+                    img.alt = src.alt;
+                    diceVisual.appendChild(img);
+                    diceTitle.textContent = item.querySelector('.photo-caption').textContent;
+                    diceSub.textContent = '';
+                }
+
+                diceCount.textContent = poolSize > 1 ? `${seen} of ${poolSize}` : '';
+                diceCard.classList.remove('deal');
+                void diceCard.offsetWidth; // restart the deal animation
+                diceCard.classList.add('deal');
+                diceCard.scrollTop = 0;
+            }
+
+            function spin(btn) {
+                btn.classList.remove('is-rolling');
+                void btn.offsetWidth;
+                btn.classList.add('is-rolling');
+                setTimeout(() => btn.classList.remove('is-rolling'), 600);
+            }
+
+            function roll(fromBtn) {
+                const tabId = activeTabId();
+                if (!rollableTabs[tabId]) return;
+                const item = next(tabId);
+                if (!item) return;
+                spin(fromBtn);
+                render(tabId, item);
+                if (!diceModal.classList.contains('active')) {
+                    diceModal.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                    diceAgain.focus();
+                }
+            }
+
+            function closeDice() {
+                diceModal.classList.remove('active');
+                document.body.style.overflow = '';
+                diceBtn.focus();
+            }
+
+            // Only show the die on tabs it can roll
+            function syncButton() {
+                diceBtn.hidden = !rollableTabs[activeTabId()];
+            }
+            document.querySelectorAll('.tab, .tab-link').forEach(el => el.addEventListener('click', () => setTimeout(syncButton, 0)));
+            syncButton();
+
+            diceBtn.addEventListener('click', () => roll(diceBtn));
+            diceAgain.addEventListener('click', () => roll(diceAgain));
+            diceModal.querySelector('.dice-close').addEventListener('click', closeDice);
+            diceModal.querySelector('.dice-backdrop').addEventListener('click', closeDice);
+
+            // Book notes open on top of the dice card; closing them lands back on the card
+            diceMore.addEventListener('click', () => { if (currentBook !== null) openBookModal(currentBook); });
+            ['.book-modal-close', '.book-modal-backdrop'].forEach(sel =>
+                bookModal.querySelector(sel).addEventListener('click', () => {
+                    if (diceModal.classList.contains('active')) document.body.style.overflow = 'hidden';
+                })
+            );
+
+            // Esc closes the top layer only; R or Space rolls again
+            window.addEventListener('keydown', (e) => {
+                if (!diceModal.classList.contains('active')) return;
+                if (bookModal.classList.contains('active')) {
+                    if (e.key === 'Escape') {
+                        e.stopImmediatePropagation();
+                        closeBookModal();
+                        document.body.style.overflow = 'hidden';
+                    }
+                    return;
+                }
+                if (e.key === 'Escape') { closeDice(); }
+                else if ((e.key === 'r' || e.key === 'R' || e.key === ' ') && !e.metaKey && !e.ctrlKey) {
+                    if (e.key === ' ' && document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement !== diceAgain) return;
+                    e.preventDefault();
+                    roll(diceAgain);
+                }
+            }, true);
+        })();
     </script>
 </body>
 </html>
