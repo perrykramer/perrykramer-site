@@ -854,9 +854,13 @@
             transition: max-height 0.4s ease;
         }
         .nyc-row.open .nyc-more { max-height: 1000px; }
+        /* Columns in a row share one height; the Go button sits at the bottom
+           so all three line up with the lowest one. */
         .nyc-detail {
             padding: 0.25rem 1rem 1.5rem;
             border-left: 1px solid var(--nyc-rule-soft);
+            display: flex;
+            flex-direction: column;
         }
         .nyc-detail img {
             width: 100%;
@@ -866,7 +870,7 @@
             margin-bottom: 0.75rem;
         }
         .nyc-desc { font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
-        .nyc-get { font-size: 0.85rem; line-height: 1.45; margin-top: 0.6rem; color: var(--nyc-ink); }
+        .nyc-get { font-size: 0.85rem; line-height: 1.45; margin: 0.6rem 0 0.8rem; color: var(--nyc-ink); }
         .nyc-get b {
             font: 700 0.66rem 'Space Grotesk', sans-serif;
             letter-spacing: 0.14em;
@@ -879,7 +883,8 @@
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            margin-top: 0.8rem;
+            margin-top: auto;
+            align-self: flex-start;
             padding: 0.3rem 0.8rem;
             border: 1.5px solid var(--nyc-ink);
             color: var(--nyc-ink);
