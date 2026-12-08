@@ -2899,7 +2899,8 @@
             return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
         };
         const nycIndex = document.getElementById('nycIndex');
-        nycIndex.innerHTML = nycCategories.map(c => `
+        // Categories show alphabetically; spots keep their 1-2-3 ranking.
+        nycIndex.innerHTML = [...nycCategories].sort((a, b) => a.name.localeCompare(b.name)).map(c => `
             <div class="nyc-row" id="nyc-${c.id}">
                 <button class="nyc-cat" aria-expanded="false" aria-controls="nyc-more-${c.id}">${c.name}<i aria-hidden="true">+</i></button>
                 ${c.restaurants.map((r, i) => `
