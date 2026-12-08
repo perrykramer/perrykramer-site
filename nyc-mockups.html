@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC Top 3's — design directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Titan+One&family=Shrikhand&family=Chango&family=Coiny&family=Jua&family=Mochiy+Pop+One&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141210;--paper:#f3eee3;--red:#b8321f;--muted:#6f6a61;--rule:#141210}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
+.top{max-width:1100px;margin:0 auto;padding:2.5rem 1.5rem 1rem}
+.top h1{font-family:'Space Grotesk';font-size:1rem;letter-spacing:.08em;text-transform:uppercase}
+.top p{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+.dir{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 4rem}
+.dir-label{font-family:'Space Grotesk';font-weight:700;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-bottom:.25rem}
+.dir-note{color:var(--muted);font-size:.9rem;margin-bottom:1.5rem;max-width:60ch}
+hr.sep{border:0;border-top:1px dashed #ccc;max-width:1100px;margin:0 auto}
+.bubble{line-height:.95;letter-spacing:.01em}
+.nb{font-family:'Space Grotesk';font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.get{font-size:.85rem;margin-top:.75rem}
+.get b{font-family:'Space Grotesk';font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--red);display:block;margin-bottom:.15rem}
+.desc{font-size:.9rem;color:#3a3631;margin-top:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.25rem}
+.chips button{font:500 .8rem 'Space Grotesk';letter-spacing:.06em;text-transform:uppercase;background:none;border:1.5px solid var(--ink);padding:.35rem .75rem;cursor:pointer;color:var(--ink)}
+.chips button.on{background:var(--ink);color:var(--paper)}
+
+/* A: Triptych */
+.a-card{background:var(--paper);padding:2.5rem 2.5rem 2.75rem}
+.a-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;border-bottom:2px solid var(--ink);padding-bottom:1.25rem}
+.a-title{font-size:clamp(3rem,8vw,5.5rem)}
+.a-count{font-family:'Space Grotesk';font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.a-cols{display:grid;grid-template-columns:repeat(3,1fr)}
+.a-col{padding:1.5rem 1.5rem 0;border-left:1px solid rgba(20,18,16,.25)}
+.a-col:first-child{border-left:0;padding-left:0}
+.a-col:last-child{padding-right:0}
+.a-num{font-family:'Space Grotesk';font-weight:700;font-size:3.2rem;line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--ink);margin-bottom:.75rem}
+.a-col:first-child .a-num{-webkit-text-stroke-color:var(--red)}
+.a-name{font-family:'Space Grotesk';font-weight:700;font-size:1.2rem;line-height:1.2;margin-bottom:.2rem}
+
+/* B: Triangle */
+.b-stage{background:var(--paper);position:relative;padding:2.5rem;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:1.5rem 4rem;min-height:600px}
+.b-stage svg.tri{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.b-center{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);text-align:center;z-index:1}
+.b-title{font-size:clamp(2.2rem,5vw,3.6rem)}
+.b-item{position:relative;z-index:1;background:var(--paper);max-width:300px}
+.b-item.i1{grid-column:1/3;justify-self:center;text-align:center}
+.b-item.i2{align-self:end}
+.b-item.i3{align-self:end;justify-self:end;text-align:right}
+.b-dot{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font:700 .9rem 'Space Grotesk';margin-bottom:.6rem}
+.i1 .b-dot{background:var(--red)}
+.b-name{font-family:'Space Grotesk';font-weight:700;font-size:1.15rem;line-height:1.2}
+
+/* C: Index */
+.c-list{border-top:2px solid var(--ink)}
+.c-row{display:grid;grid-template-columns:minmax(260px,1.2fr) repeat(3,1fr);border-bottom:1px solid rgba(20,18,16,.3);cursor:pointer}
+.c-row:hover{background:var(--paper)}
+.c-cat{padding:1.1rem 1rem 1.1rem 0;display:flex;align-items:center;font-size:clamp(1.5rem,2.8vw,2.2rem)}
+.c-slot{padding:1.1rem 1rem;border-left:1px solid rgba(20,18,16,.12);display:flex;gap:.6rem;align-items:baseline}
+.c-n{font:700 .75rem 'Space Grotesk';color:var(--muted)}
+.c-slot:nth-child(2) .c-n{color:var(--red)}
+.c-name{font-family:'Space Grotesk';font-weight:500;font-size:.98rem;line-height:1.25}
+.c-more{display:none;grid-column:2/5;grid-template-columns:repeat(3,1fr);padding-bottom:1.25rem}
+.c-more>div{padding:0 1rem}
+.c-row.open{background:var(--paper)}
+.c-row.open .c-more{display:grid}
+.c-row.open .c-cat{grid-row:span 2;align-items:flex-start}
+
+@media(max-width:760px){
+ .a-cols{grid-template-columns:1fr}.a-col{border-left:0;border-top:1px solid rgba(20,18,16,.25);padding:1.25rem 0}.a-card{padding:1.5rem}
+ .b-stage{display:flex;flex-direction:column;min-height:0}.b-stage svg.tri{display:none}.b-center{position:static;transform:none;order:-1}.b-item,.b-item.i3{text-align:left;justify-self:start}
+ .c-row{grid-template-columns:1fr}.c-slot{border-left:0}.c-more{grid-column:1;grid-template-columns:1fr}
+}
+</style></head><body>
+<div class="top"><h1>NYC Top 3's — three directions</h1><p>Real content, no photos. Each category title is set in its own bubble face; everything else stays quiet. Pick one (or mix parts) and I'll build it into the site.</p></div>
+
+<section class="dir" id="A">
+ <div class="dir-label">A · Triptych</div>
+ <p class="dir-note">One category at a time on a paper card. The three picks sit in three equal columns under a hard rule, numbered with outlined numerals. Feels like a printed menu. Tabs switch categories.</p>
+ <div class="chips" data-for="A"></div>
+ <div class="a-card" id="a-out"></div>
+</section>
+<hr class="sep">
+<section class="dir" id="B">
+ <div class="dir-label">B · Triangle</div>
+ <p class="dir-note">The three picks sit on the corners of a thin ink triangle with the category's bubble title in the middle. The most playful take on "exactly 3", still just lines and type. Stacks on phones.</p>
+ <div class="chips" data-for="B"></div>
+ <div class="b-stage" id="b-out"></div>
+</section>
+<hr class="sep">
+<section class="dir" id="C">
+ <div class="dir-label">C · Index</div>
+ <p class="dir-note">All seven categories on one page as a strict 4-column grid: bubble title, then slots 1, 2, 3. You see all 21 spots at a glance. Click a row to open the details. The most understated.</p>
+ <div class="c-list" id="c-out"></div>
+</section>
+
+<script>
+const D = [{"id":"bagels","name":"Bagels","restaurants":[{"name":"Barney Greengrass","neighborhood":"Upper West Side","description":"Old school deli around since 1908 that specializes in smoked fish and handles all transactions with cash and paper receipts.","recommendation":"Get this: Sturgeon sandwich","get":"Sturgeon sandwich"},{"name":"Tompkins Square Bagels","neighborhood":"East Village","description":"A New York City staple — stand in line and watch the bagels get made before your eyes.","recommendation":"Get this: Sausage egg and cheese on an everything bagel with a dollop of cream cheese (you'll need extra napkins)","get":"Sausage egg and cheese on an everything bagel with a dollop of cream cheese (you'll need extra napkins)"},{"name":"Popup Bagels","neighborhood":"Various Locations","description":"A different take on bagels — buy a three-pack, tear them open, and dip into a tub of schmear.","recommendation":"Get this: 3-pack with scallion cream cheese schmear","get":"3-pack with scallion cream cheese schmear"}],"font":"'Bagel Fat One'"},{"id":"burgers","name":"Burgers","restaurants":[{"name":"Au Cheval","neighborhood":"Tribeca","description":"Swanky spot tucked away in an alley serving the same burger as the famed 4 Charles.","recommendation":"Get this: Double Cheeseburger with bacon and egg","get":"Double Cheeseburger with bacon and egg"},{"name":"Lovely's Old Fashioned","neighborhood":"Hell's Kitchen","description":"A 1950s-style burger joint where you sit at the counter and watch your smashburger hit the griddle — caramelized onions, potato bun and all.","recommendation":"Get this: Charlotte's Special (includes lots of onions and the house special Charlotte sauce)","get":"Charlotte's Special (includes lots of onions and the house special Charlotte sauce)"},{"name":"Nowon","neighborhood":"East Village","description":"Korean American spot with walk-in seats at the bar, hip-hop music on the speakers, and kimchi on the burgers.","recommendation":"Get this: The Legendary Cheeseburger with bacon and egg","get":"The Legendary Cheeseburger with bacon and egg"}],"font":"'Titan One'"},{"id":"pizza","name":"Pizza","restaurants":[{"name":"Rubirosa","neighborhood":"Nolita","description":"Big pies in a sit-down setting with old school Italian American vibes and a house pilsner.","recommendation":"Get this: Honey Pie","get":"Honey Pie"},{"name":"Prince St. Pizza","neighborhood":"Nolita","description":"Sicilian-style slices — thick, doughy, and square — known to include vodka sauce on top.","recommendation":"Get this: The Naughty Pie (spicy vodka sauce, hot honey, and 50% chance of staining your shirt)","get":"The Naughty Pie (spicy vodka sauce, hot honey, and 50% chance of staining your shirt)"},{"name":"L'Industrie Pizzeria","neighborhood":"Williamsburg","description":"Big, thin-crust slices topped with burrata and ricotta. Order a full pie ahead to avoid the line.","recommendation":"Get this: New Yorker (as seen in the photo — it tastes as good as it looks)","get":"New Yorker (as seen in the photo — it tastes as good as it looks)"}],"font":"'Shrikhand'"},{"id":"sandwiches","name":"Sandwiches","restaurants":[{"name":"Carnitas Ramirez","neighborhood":"East Village","description":"A beloved taco spot that also does a standout torta. Wednesday through Friday, 1–5pm, there's a $15 lunch special: pork sandwich, chicharrones, and a drink. Great value for a great sandwich.","recommendation":"Get this: Torta de Carnitas Lunch Special (don't forget to load up on the free salsa and pickled peppers)","get":"Torta de Carnitas Lunch Special (don't forget to load up on the free salsa and pickled peppers)"},{"name":"Faicco's Italian Specialties","neighborhood":"West Village","description":"Italian deli turning out massive Italian sandwiches loaded with meat since 1900. Consider saving half for dinner.","recommendation":"Get this: Italian Special (the house combo, piled high with cured meats)","get":"Italian Special (the house combo, piled high with cured meats)"},{"name":"Danny & Coop's Cheesesteaks","neighborhood":"East Village","description":"Danny & Coop's turns out top-tier Philly cheesesteaks, from the team behind Angelo's in Philadelphia — with Bradley Cooper also involved.","recommendation":"Get this: Cheesesteak Sandwich with a side of sweet peppers","get":"Cheesesteak Sandwich with a side of sweet peppers"}],"font":"'Chango'"},{"id":"thai","name":"Thai","restaurants":[{"name":"Valla Table","neighborhood":"Hell's Kitchen","description":"Very narrow, very good — the curry more than compensates for the tight quarters. Best for dates or small groups.","recommendation":"Get this: Massaman Nong","get":"Massaman Nong"},{"name":"Sappe","neighborhood":"West Village","description":"Reliable food and drinks in a fun, 1950s-inspired space — well suited for group dinners.","recommendation":"Get this: Crying Tiger (Thai-seasoned ribeye with a spicy sauce)","get":"Crying Tiger (Thai-seasoned ribeye with a spicy sauce)"},{"name":"Thai Diner","neighborhood":"Nolita","description":"Crossover between Thai and diner food (think crinkle fries topped with curry and peanuts). Limited reservations, so put your name down in person ahead of time.","recommendation":"Get this: Panang Neuh (Curry + beef shortrib, what more could you ask for?)","get":"Panang Neuh (Curry + beef shortrib, what more could you ask for?)"}],"font":"'Coiny'"},{"id":"korean","name":"Korean","restaurants":[{"name":"Kisa","neighborhood":"Lower East Side","description":"A Korean diner inspired by kisa sikdang (traditional taxi-driver restaurants). Set meals arrive on large round trays with your choice of main and an abundance of banchan. No reservations — put your name down, then head two doors over to Two Doors Down for a drink while you wait.","recommendation":"Get this: Platter with Bulgogi","get":"Platter with Bulgogi"},{"name":"Thursday Kitchen","neighborhood":"East Village","description":"Quirky small plates, like truffle oil edamame dumplings and tuna tartar tacos, served in a cozy room with hip-hop on the speakers. Great for group dinners — put your name down and head to Romeos while you wait.","recommendation":"Get this: Steak, lucky noodle, edamame dumpling","get":"Steak, lucky noodle, edamame dumpling"},{"name":"Gan-Hoo Barbeque","neighborhood":"Koreatown","description":"Tabletop Korean barbecue with small gas grills. Go with friends, and don't overcook the wagyu.","recommendation":"Get this: Meat Lover's Stair Combo","get":"Meat Lover's Stair Combo"}],"font":"'Jua'"},{"id":"sushi","name":"Sushi","restaurants":[{"name":"Omakase by Korami","neighborhood":"Hell's Kitchen","description":"An intimate omakase-style sushi counter — sit at the bar and watch the chefs serve around 15 different pieces, one at a time.","recommendation":"Get this: Omakase","get":"Omakase"},{"name":"Sugarfish","neighborhood":"Multiple Locations","description":"Straightforward, traditional sushi built around high-quality ingredients.","recommendation":"Get this: Trust Me (Chef-selected assortment)","get":"Trust Me (Chef-selected assortment)"},{"name":"Sushi Hatsune","neighborhood":"Chinatown","description":"A go-to spot for high-quality sushi delivery.","recommendation":"Get this: Tuna Lovers Combo (skip the uni if you're ordering delivery)","get":"Tuna Lovers Combo (skip the uni if you're ordering delivery)"}],"font":"'Mochiy Pop One'"}];
+const esc=s=>s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const R={
+ A:c=>`<div class="a-head"><h2 class="bubble a-title" style="font-family:${c.font}">${c.name}</h2><span class="a-count">3 of 3 · NYC</span></div>
+  <div class="a-cols">${c.restaurants.map((r,i)=>`<div class="a-col"><div class="a-num">${i+1}</div><div class="a-name">${esc(r.name)}</div><div class="nb">${esc(r.neighborhood)}</div><p class="desc">${esc(r.description)}</p><p class="get"><b>Get</b>${esc(r.get)}</p></div>`).join('')}</div>`,
+ B:c=>`<svg class="tri" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="50,16 14,84 86,84" fill="none" stroke="#141210" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
+  <div class="b-center"><h2 class="bubble b-title" style="font-family:${c.font}">${c.name}</h2></div>
+  ${c.restaurants.map((r,i)=>`<div class="b-item i${i+1}"><span class="b-dot">${i+1}</span><div class="b-name">${esc(r.name)}</div><div class="nb">${esc(r.neighborhood)}</div><p class="desc">${esc(r.description)}</p><p class="get"><b>Get</b>${esc(r.get)}</p></div>`).join('')}`
+};
+['A','B'].forEach(k=>{
+ const chips=document.querySelector('.chips[data-for="'+k+'"]'), out=document.getElementById(k.toLowerCase()+'-out');
+ const show=i=>{out.innerHTML=R[k](D[i]);[...chips.children].forEach((b,j)=>b.classList.toggle('on',i===j))};
+ D.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.name;b.onclick=()=>show(i);chips.appendChild(b)});
+ show(k==='A'?0:2);
+});
+document.getElementById('c-out').innerHTML=D.map(c=>`<div class="c-row"><div class="c-cat bubble" style="font-family:${c.font}">${c.name}</div>${c.restaurants.map((r,i)=>`<div class="c-slot"><span class="c-n">0${i+1}</span><div><div class="c-name">${esc(r.name)}</div><div class="nb">${esc(r.neighborhood)}</div></div></div>`).join('')}<div class="c-more">${c.restaurants.map(r=>`<div><p class="desc">${esc(r.description)}</p><p class="get"><b>Get</b>${esc(r.get)}</p></div>`).join('')}</div></div>`).join('');
+document.querySelectorAll('.c-row').forEach(r=>r.onclick=()=>r.classList.toggle('open'));
+</script></body></html>
