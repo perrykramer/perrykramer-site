@@ -907,9 +907,30 @@
             .nyc-row { grid-template-columns: 1fr; }
             .nyc-row.open .nyc-cat { grid-row: auto; padding-top: 1.1rem; }
             .nyc-slot { border-left: 0; border-top: 1px solid var(--nyc-rule-soft); }
-            .nyc-more { grid-column: 1; grid-template-columns: 1fr; }
-            .nyc-more { grid-template-rows: none; }
-            .nyc-detail { border-left: 0; grid-row: auto; grid-template-rows: none; }
+            /* On phones each spot is one block: its name, then its photo and text.
+               The details container dissolves so each detail can sit under its slot. */
+            .nyc-row { display: flex; flex-direction: column; }
+            .nyc-more { display: contents; }
+            .nyc-slot:nth-of-type(1) { order: 1; }
+            .nyc-slot:nth-of-type(2) { order: 3; }
+            .nyc-slot:nth-of-type(3) { order: 5; }
+            .nyc-detail:nth-child(1) { order: 2; }
+            .nyc-detail:nth-child(2) { order: 4; }
+            .nyc-detail:nth-child(3) { order: 6; }
+            .nyc-detail {
+                display: flex;
+                flex-direction: column;
+                border-left: 0;
+                max-height: 0;
+                overflow: hidden;
+                padding-top: 0;
+                padding-bottom: 0;
+                transition: max-height 0.4s ease, padding 0.4s ease;
+            }
+            .nyc-row.open .nyc-detail { max-height: 1200px; padding-bottom: 1.5rem; }
+            .nyc-row.open .nyc-thumb { display: none; }
+            .nyc-row.open .nyc-slot { grid-template-columns: 1fr; }
+            .nyc-go { margin-top: 0.2rem; }
         }
 
         /* Book Modal */
@@ -3007,7 +3028,7 @@
                         <img src="${encodeURI(nycThumb(r.image))}" alt="${nycEsc(r.name)}" loading="lazy">
                         <p class="nyc-desc">${nycEsc(r.description)}</p>
                         <p class="nyc-get"><b>Get</b>${nycEsc(r.recommendation.replace(/^Get this:\s*/, ''))}</p>
-                        <a class="nyc-go" href="${nycMapUrl(r)}" target="_blank" rel="noopener">Go <span aria-hidden="true">↗</span></a>
+                        <a class="nyc-go" href="${nycMapUrl(r)}" target="_blank" rel="noopener">Go <span aria-hidden="true">↗︎</span></a>
                     </div>`).join('')}
                 </div>
             </div>`).join('');
