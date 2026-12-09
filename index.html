@@ -773,6 +773,9 @@
             --nyc-rule: rgba(20, 18, 16, 0.25);
             --nyc-rule-soft: rgba(20, 18, 16, 0.12);
             border-top: 2px solid var(--nyc-ink);
+            /* Scroll position is managed in toggleNycRow; keep Chrome's anchoring out of it
+               so every browser behaves like Safari, which has none. */
+            overflow-anchor: none;
         }
         [data-theme="dark"] .nyc-index {
             --nyc-paper: #1c1a17;
@@ -858,6 +861,7 @@
             transition: max-height 0.55s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
         }
         .nyc-row.open .nyc-more { opacity: 1; }
+        .nyc-row.nyc-instant, .nyc-row.nyc-instant * { transition: none !important; }
         /* Each spot spans the same four subgrid rows (photo, description, Get, Go),
            so the Get headers and Go buttons line up across the three columns. */
         .nyc-detail {
@@ -3068,27 +3072,32 @@
                 el.style.maxHeight = '0px';
             });
         }
-        // Keep a row where it is on screen while rows above it shrink or grow, so the
-        // page never jumps under the reader. The page uses smooth scrolling, so the
-        // correction must be 'instant'.
-        let nycPinUntil = 0;
-        function nycPin(row) {
-            const startTop = row.getBoundingClientRect().top;
-            nycPinUntil = performance.now() + NYC_MS + 80;
-            const step = () => {
-                const drift = row.getBoundingClientRect().top - startTop;
-                if (Math.abs(drift) > 0.5) window.scrollBy({ top: drift, behavior: 'instant' });
-                if (performance.now() < nycPinUntil) requestAnimationFrame(step);
-            };
-            requestAnimationFrame(step);
+        // When the open row sits above the one being opened, close it instantly and
+        // correct the scroll once, so the tapped row stays exactly where it was and only
+        // its own expansion animates. (Correcting the scroll every frame while the row
+        // above animates looks jittery, especially in iOS Safari.)
+        function nycCloseAboveInstantly(prev, row) {
+            const before = row.getBoundingClientRect().top;
+            prev.classList.add('nyc-instant');
+            nycPanels(prev).forEach(el => { clearTimeout(el._nycDone); el.style.maxHeight = '0px'; });
+            prev.offsetHeight; // apply without a transition
+            prev.classList.remove('nyc-instant');
+            const shift = row.getBoundingClientRect().top - before;
+            if (shift) {
+                const html = document.documentElement, old = html.style.scrollBehavior;
+                html.style.scrollBehavior = 'auto'; // the page scrolls smoothly by default
+                window.scrollTo(0, window.scrollY + shift);
+                html.style.scrollBehavior = old;
+            }
         }
         function toggleNycRow(row) {
             const opening = !row.classList.contains('open');
-            if (nycIndex.offsetParent) nycPin(row);
             nycIndex.querySelectorAll('.nyc-row.open').forEach(r => {
                 r.classList.remove('open');
                 r.querySelector('.nyc-cat').setAttribute('aria-expanded', 'false');
-                nycCollapse(r);
+                const above = r !== row && (r.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
+                if (above && nycIndex.offsetParent) nycCloseAboveInstantly(r, row);
+                else nycCollapse(r);
             });
             if (opening) {
                 row.classList.add('open');
