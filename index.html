@@ -773,6 +773,9 @@
             --nyc-rule: rgba(20, 18, 16, 0.25);
             --nyc-rule-soft: rgba(20, 18, 16, 0.12);
             border-top: 2px solid var(--nyc-ink);
+            /* Scroll position is managed in toggleNycRow; keep Chrome's anchoring out of it
+               so every browser behaves like Safari, which has none. */
+            overflow-anchor: none;
         }
         [data-theme="dark"] .nyc-index {
             --nyc-paper: #1c1a17;
@@ -852,9 +855,13 @@
             grid-template-rows: repeat(4, auto);
             max-height: 0;
             overflow: hidden;
-            transition: max-height 0.4s ease;
+            opacity: 0;
+            /* Heights are set in px by toggleNycRow so the animation tracks the real
+               height (a large max-height cap makes it start fast and stop abruptly). */
+            transition: max-height 0.55s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
         }
-        .nyc-row.open .nyc-more { max-height: 1000px; }
+        .nyc-row.open .nyc-more { opacity: 1; }
+        .nyc-row.nyc-instant, .nyc-row.nyc-instant * { transition: none !important; }
         /* Each spot spans the same four subgrid rows (photo, description, Get, Go),
            so the Get headers and Go buttons line up across the three columns. */
         .nyc-detail {
@@ -923,14 +930,18 @@
                 border-left: 0;
                 max-height: 0;
                 overflow: hidden;
+                opacity: 0;
                 padding-top: 0;
                 padding-bottom: 0;
-                transition: max-height 0.4s ease, padding 0.4s ease;
+                transition: max-height 0.55s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
             }
-            .nyc-row.open .nyc-detail { max-height: 1200px; padding-bottom: 1.5rem; }
-            .nyc-row.open .nyc-thumb { display: none; }
-            .nyc-row.open .nyc-slot { grid-template-columns: 1fr; }
-            .nyc-go { margin-top: 0.2rem; }
+            .nyc-row.open .nyc-detail { opacity: 1; }
+            /* The thumbnail slides away instead of vanishing; the big photo replaces it. */
+            .nyc-slot { transition: grid-template-columns 0.55s cubic-bezier(0.4, 0, 0.2, 1), column-gap 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
+            .nyc-thumb { transition: filter 0.3s, opacity 0.3s; }
+            .nyc-row.open .nyc-slot { grid-template-columns: 0px 1fr; column-gap: 0; }
+            .nyc-row.open .nyc-thumb { opacity: 0; }
+            .nyc-go { margin: 0.2rem 0 1.5rem; }
         }
 
         /* Book Modal */
@@ -3034,17 +3045,73 @@
             </div>`).join('');
 
         // Accordion: opening a category closes whichever one was open.
+        // Smooth open/close. The animated panel is .nyc-more on desktop; on phones it is
+        // display: contents, so each .nyc-detail animates instead. Heights go to the
+        // measured px value (then 'none' once open, so content can reflow freely).
+        const NYC_MS = 550;
+        const nycPanels = row => {
+            const more = row.querySelector('.nyc-more');
+            return getComputedStyle(more).display === 'contents' ? [...row.querySelectorAll('.nyc-detail')] : [more];
+        };
+        const nycAllPanels = row => [row.querySelector('.nyc-more'), ...row.querySelectorAll('.nyc-detail')];
+        function nycExpand(row) {
+            nycAllPanels(row).forEach(el => { el.style.maxHeight = ''; });
+            nycPanels(row).forEach(el => {
+                el.style.maxHeight = el.scrollHeight + 'px';
+                clearTimeout(el._nycDone);
+                el._nycDone = setTimeout(() => { if (row.classList.contains('open')) el.style.maxHeight = 'none'; }, NYC_MS + 50);
+            });
+        }
+        function nycCollapse(row) {
+            nycPanels(row).forEach(el => {
+                clearTimeout(el._nycDone);
+                if (!el.style.maxHeight || el.style.maxHeight === 'none') {
+                    el.style.maxHeight = el.getBoundingClientRect().height + 'px';
+                    el.offsetHeight; // commit the start height so the transition runs
+                }
+                el.style.maxHeight = '0px';
+            });
+        }
+        // When the open row sits above the one being opened, close it instantly and
+        // correct the scroll once, so the tapped row stays exactly where it was and only
+        // its own expansion animates. (Correcting the scroll every frame while the row
+        // above animates looks jittery, especially in iOS Safari.)
+        function nycCloseAboveInstantly(prev, row) {
+            const before = row.getBoundingClientRect().top;
+            prev.classList.add('nyc-instant');
+            nycPanels(prev).forEach(el => { clearTimeout(el._nycDone); el.style.maxHeight = '0px'; });
+            prev.offsetHeight; // apply without a transition
+            prev.classList.remove('nyc-instant');
+            const shift = row.getBoundingClientRect().top - before;
+            if (shift) {
+                const html = document.documentElement, old = html.style.scrollBehavior;
+                html.style.scrollBehavior = 'auto'; // the page scrolls smoothly by default
+                window.scrollTo(0, window.scrollY + shift);
+                html.style.scrollBehavior = old;
+            }
+        }
         function toggleNycRow(row) {
             const opening = !row.classList.contains('open');
             nycIndex.querySelectorAll('.nyc-row.open').forEach(r => {
                 r.classList.remove('open');
                 r.querySelector('.nyc-cat').setAttribute('aria-expanded', 'false');
+                const above = r !== row && (r.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
+                if (above && nycIndex.offsetParent) nycCloseAboveInstantly(r, row);
+                else nycCollapse(r);
             });
             if (opening) {
                 row.classList.add('open');
                 row.querySelector('.nyc-cat').setAttribute('aria-expanded', 'true');
+                nycExpand(row);
             }
         }
+        // Crossing the phone/desktop breakpoint swaps which element animates.
+        window.addEventListener('resize', () => {
+            nycIndex.querySelectorAll('.nyc-row').forEach(r => {
+                nycAllPanels(r).forEach(el => { el.style.maxHeight = ''; });
+                if (r.classList.contains('open')) nycPanels(r).forEach(el => { el.style.maxHeight = 'none'; });
+            });
+        });
         nycIndex.addEventListener('click', e => {
             const row = e.target.closest('.nyc-row');
             if (!row || e.target.closest('.nyc-more')) return;
