@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Stop iOS Safari from turning restaurant names and neighborhoods into Maps links -->
+    <meta name="format-detection" content="telephone=no, address=no, email=no, date=no">
     <title>Perry Kramer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -862,6 +864,12 @@
         }
         .nyc-row.open .nyc-more { opacity: 1; }
         .nyc-row.nyc-instant, .nyc-row.nyc-instant * { transition: none !important; }
+        /* Backstop if a browser still auto-links text: make it look and act like plain text. */
+        .nyc-index a[x-apple-data-detectors], .nyc-index a[href^="maps:"], .nyc-index a[href^="x-apple-data-detectors:"] {
+            color: inherit !important;
+            text-decoration: none !important;
+            pointer-events: none;
+        }
         /* Each spot spans the same four subgrid rows (photo, description, Get, Go),
            so the Get headers and Go buttons line up across the three columns. */
         .nyc-detail {
