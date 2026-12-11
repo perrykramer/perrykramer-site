@@ -711,6 +711,88 @@
             transition: color 0.3s;
         }
 
+        /* Writing & Projects: one card per essay or video, cover image on top */
+        .work-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2.5rem 2rem;
+        }
+
+        @media (max-width: 1000px) {
+            .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        .work-card {
+            display: flex;
+            flex-direction: column;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .work-cover {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            border-radius: 4px;
+            overflow: hidden;
+            background: var(--bg-secondary);
+            margin-bottom: 0.9rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .work-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .work-card:hover .work-cover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .work-play {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .work-play svg { width: 26px; height: 26px; margin-left: 4px; fill: #fff; }
+        .work-card:hover .work-play { background: #b8321f; }
+
+        .work-meta {
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-tertiary);
+            margin-bottom: 0.4rem;
+            transition: color 0.3s;
+        }
+
+        .work-title {
+            font-size: 1.05rem;
+            font-weight: 500;
+            line-height: 1.3;
+            color: var(--text-primary);
+            margin-bottom: 0.35rem;
+            transition: color 0.3s;
+        }
+
+        .work-subtitle {
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+
         /* Adventures Collage Grid - Masonry Layout */
         .photo-collage {
             column-count: 4;
@@ -1288,7 +1370,19 @@
 
             .tabs {
                 gap: 1rem;
+                overflow-x: auto;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+                /* inset line instead of a border, so the active underline isn't clipped by the scroll box */
+                border-bottom: none;
+                box-shadow: inset 0 -1px 0 var(--border-color);
             }
+
+            .tabs::-webkit-scrollbar { display: none; }
+
+            .tab { white-space: nowrap; flex-shrink: 0; margin-bottom: 0; }
+
+            .work-grid { grid-template-columns: 1fr; gap: 1.75rem; }
 
             .footer-content {
                 flex-direction: column;
@@ -1539,6 +1633,7 @@
             </a>
             <ul class="nav-links">
                 <li><a href="/bookshelf" class="tab-link" data-tab="bookshelf">Bookshelf</a></li>
+                <li><a href="/writing-and-projects" class="tab-link" data-tab="writing-and-projects">Writing &amp; Projects</a></li>
                 <li><a href="/mental-models" class="tab-link" data-tab="mental-models">Mental Models</a></li>
                 <li><a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a></li>
                 <li><a href="/nyc-top-3s" class="tab-link" data-tab="nyc-top-3s">NYC Top 3's</a></li>
@@ -1666,6 +1761,7 @@
     <section class="tabbed-section">
         <div class="tabs">
             <button class="tab active" data-tab="bookshelf">Bookshelf</button>
+            <button class="tab" data-tab="writing-and-projects">Writing &amp; Projects</button>
             <button class="tab" data-tab="mental-models">Mental Models</button>
             <button class="tab" data-tab="adventures">Adventures</button>
             <button class="tab" data-tab="nyc-top-3s">NYC Top 3's</button>
@@ -2302,6 +2398,13 @@
             <div class="photo-collage" id="adventuresCollage"></div>
         </div>
 
+        <div id="writing-and-projects" class="tab-content">
+            <div class="mm-intro section-intro">
+                <p>Things I've written and made. The essays are from my Substack, <a class="mm-accent" href="https://perrykramer.substack.com" target="_blank" rel="noopener noreferrer">Where's Perry</a>.</p>
+            </div>
+            <div class="work-grid" id="workGrid"></div>
+        </div>
+
         <div id="nyc-top-3s" class="tab-content">
             <div class="mm-intro section-intro">
                 <p>I live in the East Village as of December 2026 when I'm writing this. I'm a Georgia boy born and raised, but I've come to love New York City, and one of my favorite parts of living here is trying new restaurants.</p>
@@ -2503,7 +2606,7 @@
         });
 
         // Tab switching + URL routing
-        // Each section has its own path: /bookshelf, /mental-models, /adventures, /nyc-top-3s.
+        // Each section has its own path: /bookshelf, /writing-and-projects, /mental-models, /adventures, /nyc-top-3s.
         // On perrykramer.com the URL is a clean path (History API; 404.html sends unknown paths
         // back here). Anywhere else (previews, opening the file locally) it falls back to #hash.
         // A hash after the path (e.g. /mental-models#leverage) is kept for future item links.
@@ -2511,6 +2614,7 @@
         const tabContents = document.querySelectorAll('.tab-content');
         const SECTIONS = {
             'bookshelf': 'Bookshelf',
+            'writing-and-projects': 'Writing & Projects',
             'mental-models': 'Mental Models',
             'adventures': 'Adventures',
             'nyc-top-3s': "NYC Top 3's"
@@ -2542,6 +2646,13 @@
             tabs.forEach(t => t.classList.remove('active'));
             tabContents.forEach(tc => tc.classList.remove('active'));
             tabButton.classList.add('active');
+            const tabRow = tabButton.parentElement;
+            if (tabRow && tabRow.scrollWidth > tabRow.clientWidth) {
+                const left = tabButton.offsetLeft - tabRow.offsetLeft;
+                if (left < tabRow.scrollLeft || left + tabButton.offsetWidth > tabRow.scrollLeft + tabRow.clientWidth) {
+                    tabRow.scrollLeft = Math.max(0, left - 16);
+                }
+            }
             tabContent.classList.add('active');
             document.title = SECTIONS[tabId] ? `${SECTIONS[tabId]} · ${SITE_TITLE}` : SITE_TITLE;
             // Lets other features (like Roll the dice) react to any tab change, including back/forward
@@ -3031,6 +3142,66 @@
             const q = multi ? `${r.name}, New York, NY` : `${r.name}, ${r.neighborhood}, New York, NY`;
             return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
         };
+        // ---------- Writing & Projects ----------
+        // Newest first. type 'essay' links to Substack; type 'video' takes a YouTube id
+        // and uses YouTube's own thumbnail.
+        const workItems = [
+            {
+                type: 'essay',
+                title: 'The House on the Hill',
+                subtitle: 'Aleks and Alex are selling their house, and it better go to the right people because that place is special.',
+                date: 'Oct 2026',
+                url: 'https://perrykramer.substack.com/p/the-house-on-the-hill',
+                image: 'https://substackcdn.com/image/fetch/$s_!DZp5!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F594a4ea8-c259-41ce-b4cb-a0c1f84e4d34_1456x719.png'
+            },
+            {
+                type: 'essay',
+                title: 'Lessons from a Backpack',
+                subtitle: '3 stories, 3 different countries, 1 gray bag',
+                date: 'Feb 2026',
+                url: 'https://perrykramer.substack.com/p/lessons-from-a-backpack',
+                image: 'https://substackcdn.com/image/fetch/$s_!dvgk!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Ffd17fe24-5432-41cc-b5e9-5b2f8f9650ad_2048x1536.jpeg'
+            },
+            // Videos: leave title/subtitle empty and the card fills in the title from YouTube
+            // when the page loads. Typing a title here overrides that.
+            { type: 'video', youtubeId: 'SeXYOJhNNCM', title: '', subtitle: '', date: '' },
+            { type: 'video', youtubeId: 'ldP_-n7ODiE', title: '', subtitle: '', date: '' },
+            { type: 'video', youtubeId: 'w7BBOw-R8P4', title: '', subtitle: '', date: '' }
+        ];
+
+        (function renderWork() {
+            const grid = document.getElementById('workGrid');
+            if (!grid) return;
+            const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            grid.innerHTML = workItems.map(item => {
+                const isVideo = item.type === 'video';
+                const url = isVideo ? `https://www.youtube.com/watch?v=${item.youtubeId}` : item.url;
+                const image = isVideo ? `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg` : item.image;
+                const label = isVideo ? 'Video' : "Essay · Where's Perry";
+                const play = isVideo
+                    ? '<span class="work-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>'
+                    : '';
+                const meta = item.date ? `${label} · ${esc(item.date)}` : label;
+                const title = item.title || (isVideo ? 'Watch on YouTube' : '');
+                return `
+                    <a class="work-card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+                        <div class="work-cover"><img src="${esc(image)}" alt="" loading="lazy">${play}</div>
+                        <div class="work-meta">${meta}</div>
+                        <div class="work-title"${isVideo && !item.title ? ` data-yt="${esc(item.youtubeId)}"` : ''}>${esc(title)}</div>
+                        ${item.subtitle ? `<div class="work-subtitle">${esc(item.subtitle)}</div>` : ''}
+                    </a>`;
+            }).join('');
+
+            // Fill in video titles from YouTube's public oEmbed (via noembed, which allows browser requests)
+            grid.querySelectorAll('.work-title[data-yt]').forEach(el => {
+                const watch = 'https://www.youtube.com/watch?v=' + el.dataset.yt;
+                fetch('https://noembed.com/embed?url=' + encodeURIComponent(watch))
+                    .then(r => r.json())
+                    .then(d => { if (d && d.title) el.textContent = d.title; })
+                    .catch(() => {});
+            });
+        })();
+
         const nycIndex = document.getElementById('nycIndex');
         // Categories show alphabetically; spots keep their 1-2-3 ranking.
         nycIndex.innerHTML = [...nycCategories].sort((a, b) => a.name.localeCompare(b.name)).map(c => `
