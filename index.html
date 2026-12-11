@@ -1633,9 +1633,9 @@
             </a>
             <ul class="nav-links">
                 <li><a href="/bookshelf" class="tab-link" data-tab="bookshelf">Bookshelf</a></li>
+                <li><a href="/writing-and-projects" class="tab-link" data-tab="writing-and-projects">Writing &amp; Projects</a></li>
                 <li><a href="/mental-models" class="tab-link" data-tab="mental-models">Mental Models</a></li>
                 <li><a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a></li>
-                <li><a href="/writing-and-projects" class="tab-link" data-tab="writing-and-projects">Writing &amp; Projects</a></li>
                 <li><a href="/nyc-top-3s" class="tab-link" data-tab="nyc-top-3s">NYC Top 3's</a></li>
                 <li><a href="#contact">Contact</a></li>
             </ul>
@@ -1761,9 +1761,9 @@
     <section class="tabbed-section">
         <div class="tabs">
             <button class="tab active" data-tab="bookshelf">Bookshelf</button>
+            <button class="tab" data-tab="writing-and-projects">Writing &amp; Projects</button>
             <button class="tab" data-tab="mental-models">Mental Models</button>
             <button class="tab" data-tab="adventures">Adventures</button>
-            <button class="tab" data-tab="writing-and-projects">Writing &amp; Projects</button>
             <button class="tab" data-tab="nyc-top-3s">NYC Top 3's</button>
             <button class="dice-btn" id="diceBtn" type="button" aria-label="Roll the dice: show a random pick from this tab" title="Show me a random one"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle class="pip-accent" cx="20.1" cy="20.2" r="2.7"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg><span>Roll the dice</span></button>
         </div>
@@ -2606,7 +2606,7 @@
         });
 
         // Tab switching + URL routing
-        // Each section has its own path: /bookshelf, /mental-models, /adventures, /writing-and-projects, /nyc-top-3s.
+        // Each section has its own path: /bookshelf, /writing-and-projects, /mental-models, /adventures, /nyc-top-3s.
         // On perrykramer.com the URL is a clean path (History API; 404.html sends unknown paths
         // back here). Anywhere else (previews, opening the file locally) it falls back to #hash.
         // A hash after the path (e.g. /mental-models#leverage) is kept for future item links.
@@ -2614,9 +2614,9 @@
         const tabContents = document.querySelectorAll('.tab-content');
         const SECTIONS = {
             'bookshelf': 'Bookshelf',
+            'writing-and-projects': 'Writing & Projects',
             'mental-models': 'Mental Models',
             'adventures': 'Adventures',
-            'writing-and-projects': 'Writing & Projects',
             'nyc-top-3s': "NYC Top 3's"
         };
         const SITE_TITLE = 'Perry Kramer';
