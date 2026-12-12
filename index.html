@@ -1406,6 +1406,27 @@
 
         .tabs-anchor { height: 0; }
 
+        /* Phones: the active-tab underline is one sliding bar, so it can follow a swipe between tabs */
+        .tab-indicator { display: none; }
+        @media (max-width: 768px) {
+            .tabs.has-indicator .tab.active { border-bottom-color: transparent; }
+            .tab-indicator {
+                display: block;
+                position: absolute;
+                left: 0;
+                bottom: 0;
+                width: 1px;
+                height: 2px;
+                background: var(--text-primary);
+                transform-origin: 0 0;
+                pointer-events: none;
+            }
+        }
+
+        /* Swiping between tabs lays the next tab beside the current one; clip it so the page never
+           scrolls sideways (clip, not hidden, so the sticky tab row keeps working) */
+        .tabbed-section { overflow-x: clip; position: relative; }
+
         /* Tall enough that the tab row can stay stuck at the top even on a short tab */
         .tab-content.active {
             min-height: 100vh;
@@ -1574,18 +1595,26 @@
 
         .dice-footer {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: space-between;
+            gap: 0.75rem;
+            text-align: center;
             margin-top: 1.75rem;
             padding-top: 1rem;
             border-top: 1px solid rgba(20, 18, 16, 0.12);
         }
 
-        .dice-actions { display: flex; align-items: center; gap: 0.75rem; }
+        .dice-actions { display: flex; align-items: center; justify-content: center; position: relative; }
 
         .dice-count { font-size: 0.75rem; color: #8a8276; }
+        .dice-count:empty { display: none; }
 
         .dice-hint {
+            /* sits beside the button without pushing it off center */
+            position: absolute;
+            left: 100%;
+            margin-left: 0.75rem;
+            white-space: nowrap;
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
@@ -2634,7 +2663,12 @@
             // Swap the content in one pass. Hiding every tab first and then measuring the tab row
             // (below) made the page briefly end just under the tabs, and iOS Safari pulled the
             // scroll position up to fit that short page before the new tab appeared.
-            tabContents.forEach(tc => tc.classList.toggle('active', tc === tabContent));
+            tabContents.forEach(tc => {
+                const on = tc === tabContent;
+                tc.classList.toggle('active', on);
+                // a swipe turns the fade-in off on the tab it brings in; give it back once that tab is left
+                if (!on) tc.style.animation = '';
+            });
             const tabRow = tabButton.parentElement;
             if (tabRow && tabRow.scrollWidth > tabRow.clientWidth) {
                 const left = tabButton.offsetLeft - tabRow.offsetLeft;
@@ -2694,6 +2728,162 @@
                 jumpToTabs();
             });
         });
+
+        // Phones: swipe left/right on a tab's content to move to the next/previous tab, like
+        // turning pages: while you drag, the neighbouring tab sits right beside the current one,
+        // so halfway through you see half of each.
+        (function swipeBetweenTabs() {
+            const section = document.querySelector('.tabbed-section');
+            const tabRow = document.querySelector('.tabs');
+            if (!section || !tabRow) return;
+            const phone = window.matchMedia('(max-width: 768px)');
+            const tabList = Array.from(tabs);
+            const EDGE = 24;          // leave the screen edges to Safari's own back/forward swipe
+            const GAP = 24;           // space between the two pages while dragging
+            const MS = 260;
+            let start = null, dx = 0, mode = null, busy = false;
+            let current = null, peek = null, peekDir = 0, width = 0, pendingX = null, frame = 0;
+
+            // Apply the finger's latest position once per frame (touch events can outpace the screen)
+            function render() {
+                frame = 0;
+                if (pendingX === null || !current) return;
+                const mx = pendingX, dir = mx < 0 ? 1 : -1;
+                showPeek(dir);
+                dx = peek ? mx : mx * 0.25;   // rubber-band at the first and last tab
+                move(current, dx, 0);
+                const i = activeIndex();
+                if (peek) {
+                    move(peek, dx + dir * width, 0);
+                    placeIndicator(tabList[i], tabList[i + dir], Math.min(1, Math.abs(dx) / width), 0);
+                }
+            }
+
+            // One sliding underline for the active tab (phones), so it can track a swipe
+            const indicator = document.createElement('div');
+            indicator.className = 'tab-indicator';
+            indicator.setAttribute('aria-hidden', 'true');
+            tabRow.appendChild(indicator);
+            tabRow.classList.add('has-indicator');
+            function placeIndicator(fromTab, toTab, p, ms) {
+                if (!fromTab) return;
+                const to = toTab || fromTab;
+                const left = fromTab.offsetLeft + (to.offsetLeft - fromTab.offsetLeft) * p;
+                const w = fromTab.offsetWidth + (to.offsetWidth - fromTab.offsetWidth) * p;
+                indicator.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1)` : 'none';
+                indicator.style.transform = `translateX(${left}px) scaleX(${w})`;
+            }
+            const syncIndicator = (ms) => placeIndicator(tabList[activeIndex()], null, 0, ms);
+            document.addEventListener('tabchange', () => { if (!busy) syncIndicator(MS); });
+            window.addEventListener('resize', () => syncIndicator(0));
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncIndicator(0));
+            syncIndicator(0);
+
+            function contentFor(tab) { return tab ? document.getElementById(tab.dataset.tab) : null; }
+            function activeIndex() { return tabList.findIndex(t => t.classList.contains('active')); }
+            function move(el, x, ms) {
+                el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1)` : 'none';
+                el.style.transform = `translateX(${x}px)`;
+            }
+            function reset(el) {
+                if (!el) return;
+                ['transition', 'transform', 'position', 'top', 'left', 'width', 'display', 'pointerEvents', 'willChange'].forEach(k => el.style[k] = '');
+            }
+
+            // Lay the neighbouring tab beside the current one, with its top just under the tab
+            // row: exactly where it will sit once the switch lands it at the top of the screen
+            function showPeek(dir) {
+                if (peekDir === dir) return;
+                reset(peek); peek = null; peekDir = dir;
+                const el = contentFor(tabList[activeIndex() + dir]);
+                if (!el) return;
+                const sectionTop = section.getBoundingClientRect().top;
+                const anchorTop = tabsAnchor.getBoundingClientRect().top;
+                const belowTabs = current.getBoundingClientRect().top - anchorTop;  // tab row + its margin
+                el.style.position = 'absolute';
+                // (absolute positions count from inside the section's top border)
+                // where the tab row will sit after the switch (jumpToTabs rounds the same way)
+                const anchorAfter = anchorTop < 0 ? anchorTop - Math.ceil(anchorTop) : anchorTop;
+                el.style.top = (anchorAfter + belowTabs - sectionTop - section.clientTop) + 'px';
+                el.style.left = current.offsetLeft + 'px';
+                el.style.width = current.offsetWidth + 'px';
+                el.style.pointerEvents = 'none';
+                el.style.animation = 'none';
+                el.style.display = 'block';
+                el.style.willChange = 'transform';
+                peek = el;
+            }
+
+            section.addEventListener('touchstart', (e) => {
+                if (!phone.matches || busy || e.touches.length !== 1) { start = null; return; }
+                const t = e.touches[0];
+                // not on the tab row itself (it scrolls sideways), and not from the screen edges
+                if (tabRow.contains(e.target) || t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) { start = null; return; }
+                current = section.querySelector('.tab-content.active');
+                if (!current) { start = null; return; }
+                start = { x: t.clientX, y: t.clientY, time: Date.now() };
+                dx = 0; mode = null; peekDir = 0; width = current.offsetWidth + GAP; pendingX = null;
+            }, { passive: true });
+
+            section.addEventListener('touchmove', (e) => {
+                if (!start) return;
+                const t = e.touches[0];
+                const mx = t.clientX - start.x, my = t.clientY - start.y;
+                if (!mode) {
+                    if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+                    // decide once: mostly sideways = page turn, otherwise leave it to normal scrolling
+                    mode = Math.abs(mx) > Math.abs(my) * 1.3 ? 'swipe' : 'scroll';
+                }
+                if (mode !== 'swipe') return;
+                e.preventDefault();
+                current.style.willChange = 'transform';
+                pendingX = mx;
+                if (!frame) frame = requestAnimationFrame(render);
+            }, { passive: false });
+
+            function settle(commit) {
+                if (frame) { cancelAnimationFrame(frame); frame = 0; render(); }
+                pendingX = null;
+                const el = current, nb = peek, dir = peekDir;
+                const i = activeIndex();
+                busy = true;
+                placeIndicator(tabList[i], commit ? tabList[i + dir] : null, commit ? 1 : 0, MS);
+                if (commit) {
+                    move(el, -dir * width, MS);
+                    move(nb, 0, MS);
+                } else {
+                    move(el, 0, MS);
+                    if (nb) move(nb, dir * width, MS);
+                }
+                setTimeout(() => {
+                    if (commit) {
+                        // Hand over to the normal tab switch (URL, tabs at the top, die). The new tab
+                        // keeps its fade-in off so it doesn't replay; it gets it back once it's left.
+                        reset(el); reset(nb);
+                        nb.style.animation = 'none';
+                        tabList[activeIndex() + dir].click();
+                    } else {
+                        reset(el); reset(nb);
+                        if (nb) nb.style.animation = '';
+                    }
+                    peek = null; peekDir = 0; busy = false;
+                }, MS);
+            }
+
+            section.addEventListener('touchend', () => {
+                if (!start) return;
+                const s = start; start = null;
+                if (mode !== 'swipe' || !current) return;
+                if (frame) { cancelAnimationFrame(frame); frame = 0; render(); }
+                const speed = Math.abs(dx) / Math.max(1, Date.now() - s.time);
+                const far = Math.abs(dx) > window.innerWidth * 0.3 || (speed > 0.45 && Math.abs(dx) > 40);
+                settle(!!peek && far);
+            });
+            section.addEventListener('touchcancel', () => {
+                if (start && mode === 'swipe' && current) settle(false);
+                start = null;
+            });
+        })();
 
         // Nav and hero links: switch tab and scroll down to it
         document.querySelectorAll('.tab-link').forEach(link => {
@@ -2845,7 +3035,10 @@
                 photoItem.className = `photo-item ${photo.size}`;
                 
                 const img = document.createElement('img');
-                img.src = `images/adventures/${photo.fileName}`;
+                // Web-sized copy (max 1200px) of the original phone photo: the 12-megapixel originals
+                // took long enough to decode on iPhone to stall scrolling and tab swipes
+                img.src = `images/adventures/web/${photo.fileName.replace(/\.[^.]+$/, '.jpg')}`;
+                img.decoding = 'async';
                 img.alt = photo.caption;
                 img.loading = 'lazy';
                 // Reserve the photo's space before it loads so the collage doesn't jump around.
