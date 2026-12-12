@@ -1471,6 +1471,12 @@
 
         .is-rolling .dice-icon { animation: dice-tumble 0.55s cubic-bezier(.3,.7,.4,1); }
 
+        /* Easter egg: the die rattles around its bubble (physics in JS), then lands */
+        /* Touches must land on the button itself: the pips get redrawn mid-shake, and a touch whose
+           target is removed from the page stops reaching the button's touchmove/touchend */
+        .dice-btn .dice-icon { pointer-events: none; }
+        .dice-btn.dice-physics .dice-icon { animation: none !important; }
+
         @keyframes dice-wobble {
             0%, 100% { transform: rotate(0); }
             30% { transform: rotate(-14deg); }
@@ -1503,7 +1509,7 @@
             backdrop-filter: blur(6px);
         }
 
-        /* The drawn card: paper, ink, one vermilion accent. Stays paper in dark mode. */
+        /* The drawn card: paper, ink, one vermilion accent (dark paper in night mode, below). */
         .dice-card {
             position: relative;
             width: 100%;
@@ -1693,6 +1699,35 @@
 
         .dice-again:hover { background: #b8321f; }
         .dice-again:hover .pip-accent { fill: #f3eee3; }
+
+        /* Night mode: the card turns to dark paper with light ink. Mental model sketches are drawn
+           in dark ink, so they sit on a small paper tile, the way their cards do on the page. */
+        [data-theme="dark"] .dice-backdrop { background: rgba(0, 0, 0, 0.6); }
+        [data-theme="dark"] .dice-card {
+            background: #1c1a17;
+            color: #e8e2d6;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+        }
+        [data-theme="dark"] .dice-title { color: #f3eee3; }
+        [data-theme="dark"] .dice-sub { color: #a89f91; }
+        [data-theme="dark"] .dice-close { color: #8a8276; }
+        [data-theme="dark"] .dice-close:hover { color: #f3eee3; }
+        [data-theme="dark"] .dice-more { color: #f3eee3; border-bottom-color: #e0604a; }
+        [data-theme="dark"] .dice-footer { border-top-color: rgba(240, 240, 240, 0.12); }
+        [data-theme="dark"] .dice-count { color: #8a8276; }
+        [data-theme="dark"] .dice-hint { color: #a89f91; }
+        [data-theme="dark"] .dice-hint kbd { color: #f3eee3; background: #2a2622; border-color: #e8e2d6; }
+        [data-theme="dark"] .dice-again { background: #f3eee3; color: #141210; }
+        [data-theme="dark"] .dice-again:hover { background: #b8321f; color: #f3eee3; }
+        [data-theme="dark"] .dice-visual .sketch-icon {
+            background: #ece5d6;
+            border-radius: 6px;
+            padding: 12px;
+            box-sizing: content-box;
+        }
+        [data-theme="dark"] .dice-visual .work-art { background: #2a2622; }
+        [data-theme="dark"] .dice-extra { --nyc-ink: #f3eee3; --nyc-accent: #e0604a; }
+        [data-theme="dark"] .dice-extra .nyc-desc { color: #c9c1b3; }
 
         @media (max-width: 768px) {
             .dice-btn span { display: none; }
@@ -3567,13 +3602,13 @@
                 <button class="nyc-cat" aria-expanded="false" aria-controls="nyc-more-${c.id}">${c.name}<i aria-hidden="true">+</i></button>
                 ${c.restaurants.map((r, i) => `
                 <div class="nyc-slot">
-                    <img class="nyc-thumb" src="${encodeURI(nycThumb(r.image))}" alt="" loading="lazy">
+                    <img class="nyc-thumb" src="${encodeURI(nycThumb(r.image))}" alt="" loading="lazy" decoding="async">
                     <div><span class="nyc-num">0${i + 1}</span><div class="nyc-name">${nycEsc(r.name)}</div><div class="nyc-hood">${nycEsc(r.neighborhood)}</div></div>
                 </div>`).join('')}
                 <div class="nyc-more" id="nyc-more-${c.id}">
                     ${c.restaurants.map(r => `
                     <div class="nyc-detail">
-                        <img src="${encodeURI(nycThumb(r.image))}" alt="${nycEsc(r.name)}" loading="lazy">
+                        <img src="${encodeURI(nycThumb(r.image))}" alt="${nycEsc(r.name)}" loading="lazy" decoding="async">
                         <p class="nyc-desc">${nycEsc(r.description)}</p>
                         <p class="nyc-get"><b>Get</b>${nycEsc(r.recommendation.replace(/^Get this:\s*/, ''))}</p>
                         <a class="nyc-go" href="${nycMapUrl(r)}" target="_blank" rel="noopener">Go <span aria-hidden="true">↗︎</span></a>
@@ -4009,6 +4044,238 @@
             // Phones: hold the die for a moment to pick it up, drag it anywhere, and on release it
             // glides to the nearest screen edge (like iPhone AssistiveTouch). The spot is remembered,
             // so the die comes back there after hiding on the hero, and on the next visit.
+            // The floating die's face. It starts on 5 (the original icon); shaking it rolls a new face,
+            // which is remembered like its position.
+            const diceFace = (() => {
+                const FACE_KEY = 'diceFace';
+                const P = { tl: [13.6, 13.6], tr: [26.6, 13.4], ml: [13.5, 20.1], c: [20.1, 20.2], mr: [26.5, 20.0], bl: [13.4, 26.6], br: [26.4, 26.5] };
+                // Each face keeps one red pip, like the original 5's red centre
+                const FACES = {
+                    1: [['c', 1]],
+                    2: [['tr', 1], ['bl', 0]],
+                    3: [['tl', 0], ['c', 1], ['br', 0]],
+                    4: [['tl', 0], ['tr', 1], ['bl', 0], ['br', 0]],
+                    5: [['tl', 0], ['tr', 0], ['c', 1], ['bl', 0], ['br', 0]],
+                    6: [['tl', 0], ['tr', 1], ['ml', 0], ['mr', 0], ['bl', 0], ['br', 0]]
+                };
+                // The face shows on the floating die and on the dice card's Roll again button
+                const groups = [diceBtn, document.getElementById('diceAgain')].map((b) => b && b.querySelector('.dice-icon g')).filter(Boolean);
+                // How many shake-rolls this visitor has seen land (the motion prompt waits for the third)
+                let face = 5, rolls = 0;
+                try { rolls = parseInt(localStorage.getItem('diceShakes'), 10) || 0; } catch (err) { /* private mode */ }
+                try { const saved = parseInt(localStorage.getItem(FACE_KEY), 10); if (saved >= 1 && saved <= 6) face = saved; } catch (err) { /* private mode */ }
+                // Mid-tumble faces only flash on the floating die; the settled face goes on both
+                function draw(n, everywhere) {
+                    (everywhere ? groups : groups.slice(0, 1)).forEach((group) => {
+                    group.querySelectorAll('circle').forEach((c) => c.remove());
+                    FACES[n].forEach(([k, accent]) => {
+                        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        c.setAttribute('cx', P[k][0]); c.setAttribute('cy', P[k][1]);
+                        c.setAttribute('r', accent ? (n === 1 ? 3.2 : 2.7) : 2.3);
+                        if (accent) c.setAttribute('class', 'pip-accent'); else c.setAttribute('fill', 'currentColor');
+                        group.appendChild(c);
+                    });
+                    });
+                }
+                // Physics for the die inside its bubble. The bubble is a round box the die rattles in:
+                // moving the bubble (your finger) or the phone pushes the die the opposite way
+                // (inertia), it bounces off the wall, friction bleeds the energy off, and it stops
+                // when the energy is gone. A hard enough shake "arms" a roll: from then on each
+                // quarter turn the die tumbles shows a new face, and once it comes to rest (and
+                // you've let go) that face is the result.
+                const WALL = 11;            // px the die's centre can travel from the bubble's centre
+                const BOUNCE = 0.7;         // energy kept on a wall hit (restitution)
+                const FRICTION = 2.6;       // per second, sliding
+                const SPIN_FRICTION = 1.4;  // per second, spinning: the tumble is where the energy lives
+                const MAX_SPIN = 1800;      // deg/s
+                const BOWL = 45;            // the bubble is a shallow bowl: pull to the middle, per s²
+                const ROLL = 55;            // rolling resistance, px/s² (lets it come to rest, no endless wobble)
+                const SETTLE = 32;          // once slow, a tilted die tips flat onto its nearest side
+                const icon = diceBtn.querySelector('.dice-icon');
+                let px = 0, py = 0, vx = 0, vy = 0, ang = 0, w = 0;   // offset px, px/s, deg, deg/s
+                let held = false, armed = false, raf = 0, last = 0, quarter = 0, restFor = 0, shown = 5;
+                let bx = null, by = null, bt = 0, bvx = 0, bvy = 0;
+                const randomFace = (not) => { let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === not); return n; };
+
+                function wake() {
+                    if (raf) return;
+                    diceBtn.classList.add('dice-physics');
+                    last = performance.now();
+                    raf = requestAnimationFrame(step);
+                }
+                function step(now) {
+                    raf = 0;
+                    const dt = Math.min(0.033, (now - last) / 1000); last = now;
+                    // Bowl: always sliding back toward the middle, so it ends up there as it loses energy
+                    vx -= px * BOWL * dt; vy -= py * BOWL * dt;
+                    px += vx * dt; py += vy * dt;
+                    const d = Math.hypot(px, py);
+                    if (d > WALL) {
+                        // Hit the bubble wall: push back inside, bounce the inward part, and the
+                        // sideways part sets it spinning (like a die skidding along the rim)
+                        const nx = px / d, ny = py / d;
+                        px = nx * WALL; py = ny * WALL;
+                        const vn = vx * nx + vy * ny;
+                        if (vn > 0) {
+                            const tx = -ny, ty = nx, vt = vx * tx + vy * ty;
+                            vx -= (1 + BOUNCE) * vn * nx; vy -= (1 + BOUNCE) * vn * ny;
+                            // Skidding along the rim turns it a little; the real tumble only comes from
+                            // the energy you put in (feedSpin), so it can't keep itself going
+                            if (!armed) w += 0.25 * vt;
+                        }
+                    }
+                    const f = Math.exp(-FRICTION * dt), sf = Math.exp(-SPIN_FRICTION * dt);
+                    vx *= f; vy *= f; w *= sf;
+                    const sp = Math.hypot(vx, vy);
+                    if (sp > 0) { const k = Math.max(0, sp - ROLL * dt) / sp; vx *= k; vy *= k; }
+                    // Slow enough and it tips flat onto the nearest side (a quarter turn), like a real die
+                    const flat = Math.round(ang / 90) * 90;
+                    if (Math.abs(w) < 260) {
+                        w += (flat - ang) * SETTLE * dt * 10;
+                        w *= Math.exp(-6 * dt);
+                    }
+                    ang += w * dt;
+                    // Each quarter turn while rolling shows the next face
+                    const q = Math.round(ang / 90);
+                    if (armed && q !== quarter) {
+                        quarter = q; shown = randomFace(shown); draw(shown);
+                        // A tumbling die knocks itself around: each new face lands with a hop in a
+                        // random direction, as strong as the spin, so the rattle fades with the spin
+                        const k = Math.abs(w) * 0.18, a = Math.random() * Math.PI * 2;
+                        vx += Math.cos(a) * k; vy += Math.sin(a) * k;
+                    }
+                    const moving = Math.hypot(vx, vy) > 6 || Math.abs(w) > 12 || Math.hypot(px, py) > 1 || Math.abs(flat - ang) > 1;
+                    restFor = moving ? 0 : restFor + dt;
+                    render();
+                    if (armed && !held && restFor > 0.08) return land();
+                    if (!held && !armed && restFor > 0.08) return sleep();
+                    raf = requestAnimationFrame(step);
+                }
+                function render() {
+                    icon.style.transform = `translate(${px.toFixed(2)}px, ${py.toFixed(2)}px) rotate(${ang.toFixed(1)}deg)`;
+                }
+                function sleep() {
+                    // It has come to rest in the middle of the bowl, flat on a side: just stop
+                    // (the leftover fraction of a pixel/degree is dropped, which you can't see)
+                    vx = vy = w = 0; px = py = 0;
+                    ang = ((Math.round(ang / 90) * 90) % 360 + 360) % 360;
+                    render();
+                }
+                function land() {
+                    // It has stopped: settle square on whatever face is showing
+                    armed = false;
+                    face = shown; draw(face, true);
+                    try { localStorage.setItem(FACE_KEY, String(face)); localStorage.setItem('diceShakes', String(rolls + 1)); } catch (err) { /* private mode */ }
+                    rolls++;
+                    sleep();
+                    if (navigator.vibrate) navigator.vibrate(15);
+                }
+
+                // The finger is moving the bubble: its change in velocity kicks the die the other way
+                function track(x, y) {
+                    const t = performance.now();
+                    if (bx !== null && t > bt) {
+                        const dt = Math.max(0.008, (t - bt) / 1000);
+                        const nvx = (x - bx) / dt, nvy = (y - by) / dt;
+                        const kx = (nvx - bvx) * 0.85, ky = (nvy - bvy) * 0.85;
+                        vx -= kx; vy -= ky;
+                        feedSpin(Math.hypot(kx, ky) * 0.07);
+                        bvx = nvx; bvy = nvy;
+                        wake();
+                    }
+                    bx = x; by = y; bt = t;
+                }
+                function hold(on) { held = on; bx = null; bvx = bvy = 0; if (on) wake(); }
+                // The phone moved (m/s², screen axes): same inertia, scaled to the bubble
+                function jolt(ax, ay, dt) {
+                    if (!armed && Math.hypot(ax, ay) < 3) return; // ignore walking / small hand movement
+                    vx -= ax * 260 * dt; vy -= ay * 260 * dt;
+                    feedSpin(Math.hypot(ax, ay) * 260 * dt * 0.5);
+                    if (Math.hypot(vx, vy) > 40 || armed) wake();
+                }
+                // Once rolling, every jolt you put in goes into the tumble (capped), so a harder or
+                // longer shake leaves it spinning longer after you stop
+                function feedSpin(amount) {
+                    if (!armed || !amount) return;
+                    w = Math.sign(w || 1) * Math.min(MAX_SPIN, Math.abs(w) + amount);
+                }
+                function arm() {
+                    if (armed) return;
+                    armed = true; shown = face; quarter = Math.round(ang / 90);
+                    w += (Math.random() < 0.5 ? -1 : 1) * 500; // the flick that starts the tumble
+                    wake();
+                }
+                function roll() { arm(); }
+                function release() { /* letting go just stops the forcing; physics carries on */ }
+
+                if (face !== 5) draw(face, true);
+                return { rolls: () => rolls, arm, release, roll, track, hold, jolt, busy: () => armed, armed: () => armed };
+            })();
+
+            // Shake the phone itself to roll the die (when it's on screen). iOS needs permission, which
+            // can only be asked from a touch: we ask once, the first time someone drags the die around
+            // (they're already playing with it), using iOS's own prompt. Android needs no permission.
+            const motionDice = (() => {
+                const MOTION_KEY = 'diceMotion', HARD = 12, PEAKS = 3, WINDOW = 900, COOLDOWN = 1200;
+                const needsAsk = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+                let listening = false, asking = false, gotEvent = false, peaks = [], lastRoll = 0, lastPeak = 0;
+                const saved = () => { try { return localStorage.getItem(MOTION_KEY); } catch (err) { return null; } };
+                const save = (v) => { try { localStorage.setItem(MOTION_KEY, v); } catch (err) { /* private mode */ } };
+                function onMotion(e) {
+                    // Some browsers send motion events with empty readings when access isn't allowed yet
+                    const has = (v) => v && v.x != null;
+                    if (!has(e.acceleration) && !has(e.accelerationIncludingGravity)) return;
+                    gotEvent = true;
+                    if (!phoneQuery.matches || diceBtn.hidden || diceBtn.classList.contains('dice-away')) return;
+                    if (document.getElementById('dice-modal').classList.contains('active')) return;
+                    const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
+                    // Feed the die's physics. Device axes: x right, y up; on screen y points down.
+                    if (a) {
+                        const portrait = !window.orientation || Math.abs(window.orientation) !== 90;
+                        const sx = portrait ? a.x : (window.orientation === 90 ? -a.y : a.y);
+                        const sy = portrait ? -a.y : (window.orientation === 90 ? -a.x : a.x);
+                        diceFace.jolt(sx || 0, sy || 0, Math.min(0.05, (e.interval || 16) / (e.interval > 1 ? 1000 : 1)));
+                    }
+                    let mag;
+                    if (a) mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+                    else if (e.accelerationIncludingGravity) {
+                        const g = e.accelerationIncludingGravity;
+                        mag = Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81);
+                    } else return;
+                    const now = performance.now();
+                    if (mag < HARD || now - lastPeak < 90) return; // one peak per jolt
+                    lastPeak = now;
+                    peaks = peaks.filter((t) => now - t < WINDOW);
+                    peaks.push(now);
+                    if (peaks.length >= PEAKS && now - lastRoll > COOLDOWN && !diceFace.busy()) {
+                        lastRoll = now; peaks = [];
+                        diceFace.roll();
+                    }
+                }
+                function listen() {
+                    // (Re)attach: on iOS a listener added before access was allowed may never be called
+                    window.removeEventListener('devicemotion', onMotion);
+                    window.addEventListener('devicemotion', onMotion);
+                    listening = true;
+                }
+                // Call from inside a touch handler
+                function ask() {
+                    // Already getting motion (Android, or allowed earlier): nothing to ask
+                    if (gotEvent || asking || !needsAsk) return;
+                    const state = saved();
+                    if (state === 'denied') return;
+                    asking = true;
+                    DeviceMotionEvent.requestPermission().then((r) => {
+                        asking = false;
+                        save(r === 'granted' ? 'granted' : 'denied');
+                        if (r === 'granted') listen();
+                    }).catch(() => { asking = false; });
+                }
+                // Listen from the start: Android sends motion without asking; iOS sends none until allowed
+                if (typeof DeviceMotionEvent !== 'undefined') listen();
+                return { ask };
+            })();
+
             const dragDice = (() => {
                 const HOLD_MS = 150, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
                 const tabRow = document.querySelector('.tabs');
@@ -4058,9 +4325,30 @@
                 }
 
                 let state = null; // null | 'pending' | 'dragging'
-                let moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
+                // Shake detection: count sharp back-and-forth strokes while the die is held.
+                // Four reversals of 30px+ strokes inside 0.8s is well past any ordinary drag.
+                const STROKE = 30, SHAKES = 4, SHAKE_WINDOW = 800;
+                let shake = null;
+                function resetShake(x, y) { shake = { x, y, dirX: 0, dirY: 0, runX: 0, runY: 0, flips: [] }; }
+                function trackShake(x, y) {
+                    if (!shake) { resetShake(x, y); return; }
+                    const now = performance.now();
+                    const step = (d, axis) => {
+                        if (!d) return;
+                        const dir = Math.sign(d), dk = 'dir' + axis, rk = 'run' + axis;
+                        if (dir === shake[dk]) { shake[rk] += Math.abs(d); return; }
+                        if (shake[rk] >= STROKE) shake.flips.push(now);
+                        shake[dk] = dir; shake[rk] = Math.abs(d);
+                    };
+                    step(x - shake.x, 'X'); step(y - shake.y, 'Y');
+                    shake.x = x; shake.y = y;
+                    shake.flips = shake.flips.filter((t) => now - t < SHAKE_WINDOW);
+                    if (shake.flips.length >= SHAKES && !diceFace.busy()) { diceFace.arm(); resetShake(x, y); }
+                }
+
+                let askOnRelease = false, moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
                 function pickUp() {
-                    state = 'dragging'; moved = false;
+                    state = 'dragging'; moved = false; resetShake(startX, startY);
                     const r = diceBtn.getBoundingClientRect();
                     // Measure without the lift's scale so the die doesn't jump under the finger
                     const size = diceBtn.offsetWidth, left = r.left + (r.width - size) / 2, top = r.top + (r.height - size) / 2;
@@ -4068,6 +4356,7 @@
                     diceBtn.classList.remove('dice-snapping');
                     setXY(left, top);
                     diceBtn.classList.add('dice-lifted');
+                    diceFace.hold(true);
                 }
                 function drop() {
                     const b = bounds();
@@ -4083,6 +4372,9 @@
                 }
                 function end(e) {
                     clearTimeout(holdTimer);
+                    const rolling = diceFace.armed();
+                    if (state === 'dragging') diceFace.hold(false);
+                    if (diceFace.armed()) moved = true;
                     if (state === 'dragging' && !moved) {
                         // Lifted but never moved: a slightly slow tap, so settle back and let the click roll
                         state = null;
@@ -4094,6 +4386,12 @@
                         state = null;
                         drop();
                     } else state = null;
+                    // iOS only lets a site ask for motion from inside a touch, and not from a timer.
+                    // Nobody is asked on a tap or a plain drag. The first shake is a surprise, the
+                    // second is for fun; the prompt comes when they let go of a third shake. Later
+                    // visits repeat the request the same way, silently once allowed.
+                    if (askOnRelease && rolling) motionDice.ask();
+                    askOnRelease = false;
                     touchId = null;
                 }
 
@@ -4101,6 +4399,7 @@
                     if (!phoneQuery.matches || e.touches.length !== 1) return;
                     const t = e.changedTouches[0];
                     touchId = t.identifier; startX = t.clientX; startY = t.clientY;
+                    askOnRelease = diceFace.rolls() >= 2 && !diceFace.busy();
                     state = 'pending';
                     clearTimeout(holdTimer);
                     holdTimer = setTimeout(() => { if (state === 'pending') pickUp(); }, HOLD_MS);
@@ -4117,8 +4416,11 @@
                     }
                     if (!moved && Math.hypot(t.clientX - startX, t.clientY - startY) < 4) return;
                     moved = true;
+                    trackShake(t.clientX, t.clientY);
                     const b = bounds();
-                    setXY(clamp(t.clientX - grabDX, M / 2, b.maxX + M / 2), clamp(t.clientY - grabDY, M / 2, window.innerHeight - b.size - M / 2));
+                    const nx = clamp(t.clientX - grabDX, M / 2, b.maxX + M / 2), ny = clamp(t.clientY - grabDY, M / 2, window.innerHeight - b.size - M / 2);
+                    setXY(nx, ny);
+                    diceFace.track(nx, ny);
                 }, { passive: false });
                 diceBtn.addEventListener('touchend', end);
                 diceBtn.addEventListener('touchcancel', end);
