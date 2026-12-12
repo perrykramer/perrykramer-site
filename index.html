@@ -3192,6 +3192,7 @@
         // Paste a tweet's link and its text exactly as posted. Tapping the card rolls
         // to another random one. If text is left empty, the page tries to fetch it
         // (the same noembed service the video titles use) and skips the tweet if that fails.
+        // Original tweets only: no replies or retweets (Perry's rule).
         const tweetHandle = 'perrykramer_';
         const tweets = [
             // { url: 'https://x.com/perrykramer_/status/1234567890', text: '', date: 'Dec 2026' },
