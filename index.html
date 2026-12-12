@@ -2721,6 +2721,37 @@
             { fileName: "LA Beach.jpg", caption: "LA Beach", size: "small" },
             { fileName: "Ichiran Ramen.jpg", caption: "Ichiran Ramen", size: "small" },
             { fileName: "Omakase Sushi.jpg", caption: "Omakase Sushi", size: "small" },
+            // Europe and Africa (from Drive: Personal Website/Adventures). Captions are just the country for now.
+            { fileName: "Portugal IMG_4235.jpg", caption: "Portugal", size: "medium" },
+            { fileName: "Portugal IMG_4214.jpg", caption: "Portugal", size: "medium" },
+            { fileName: "Portugal IMG_4210.jpg", caption: "Portugal", size: "medium" },
+            { fileName: "Portugal IMG_4268.jpg", caption: "Portugal", size: "medium" },
+            { fileName: "Spain IMG_4346.jpg", caption: "Spain", size: "medium" },
+            { fileName: "France IMG_4912.jpg", caption: "France", size: "medium" },
+            { fileName: "France IMG_4561.jpg", caption: "France", size: "medium" },
+            { fileName: "France 6a68dbc7.jpg", caption: "France", size: "medium" },
+            { fileName: "France f5d201c0.jpg", caption: "France", size: "medium" },
+            { fileName: "Germany IMG_5785.jpg", caption: "Germany", size: "medium" },
+            { fileName: "Germany IMG_5786.jpg", caption: "Germany", size: "medium" },
+            { fileName: "Germany IMG_5788.jpg", caption: "Germany", size: "medium" },
+            { fileName: "Germany IMG_5806.jpg", caption: "Germany", size: "medium" },
+            { fileName: "Germany IMG_5821.jpg", caption: "Germany", size: "medium" },
+            { fileName: "Germany IMG_4410.jpg", caption: "Germany", size: "medium" },
+            { fileName: "Switzerland IMG_5604.jpg", caption: "Switzerland", size: "medium" },
+            { fileName: "Switzerland IMG_5598.jpg", caption: "Switzerland", size: "medium" },
+            { fileName: "Switzerland IMG_4942.jpg", caption: "Switzerland", size: "medium" },
+            { fileName: "Switzerland IMG_5676.jpg", caption: "Switzerland", size: "medium" },
+            { fileName: "Switzerland 28423935.jpg", caption: "Switzerland", size: "medium" },
+            { fileName: "Switzerland IMG_5566.jpg", caption: "Switzerland", size: "medium" },
+            { fileName: "Italy IMG_5714.jpg", caption: "Italy", size: "medium" },
+            { fileName: "Czech Republic IMG_6390.jpg", caption: "Czech Republic", size: "medium" },
+            { fileName: "Czech Republic IMG_6478.jpg", caption: "Czech Republic", size: "medium" },
+            { fileName: "Czech Republic IMG_2064.jpg", caption: "Czech Republic", size: "medium" },
+            { fileName: "Egypt IMG_6431.jpg", caption: "Egypt", size: "medium" },
+            { fileName: "Egypt IMG_1904.jpg", caption: "Egypt", size: "medium" },
+            { fileName: "Egypt IMG_5952.jpg", caption: "Egypt", size: "medium" },
+            { fileName: "Egypt IMG_6365.jpg", caption: "Egypt", size: "medium" },
+            { fileName: "Egypt IMG_6385.jpg", caption: "Egypt", size: "medium" },
         ];
 
         // Populate adventures collage
@@ -2733,6 +2764,7 @@
                 const img = document.createElement('img');
                 img.src = `images/adventures/${photo.fileName}`;
                 img.alt = photo.caption;
+                img.loading = 'lazy';
                 
                 const caption = document.createElement('div');
                 caption.className = 'photo-caption';
