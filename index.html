@@ -2655,6 +2655,19 @@
             return SECTIONS[h] ? h : null;
         }
 
+        // Where the sideways-scrolling tab row (phones) should sit so a tab is fully in view:
+        // scroll only as far as needed, keeping a little space at the edge
+        function tabRowScrollFor(tabRow, tab) {
+            const max = tabRow.scrollWidth - tabRow.clientWidth;
+            if (max <= 0) return 0;
+            const pad = 16, cur = tabRow.scrollLeft;
+            const left = tab.offsetLeft, right = left + tab.offsetWidth;
+            let x = cur;
+            if (left - pad < cur) x = left - pad;
+            else if (right + pad > cur + tabRow.clientWidth) x = right + pad - tabRow.clientWidth;
+            return Math.max(0, Math.min(max, x));
+        }
+
         function activateTab(tabId) {
             const tabButton = document.querySelector(`.tab[data-tab="${tabId}"]`);
             const tabContent = document.getElementById(tabId);
@@ -2670,12 +2683,7 @@
                 if (!on) tc.style.animation = '';
             });
             const tabRow = tabButton.parentElement;
-            if (tabRow && tabRow.scrollWidth > tabRow.clientWidth) {
-                const left = tabButton.offsetLeft - tabRow.offsetLeft;
-                if (left < tabRow.scrollLeft || left + tabButton.offsetWidth > tabRow.scrollLeft + tabRow.clientWidth) {
-                    tabRow.scrollLeft = Math.max(0, left - 16);
-                }
-            }
+            if (tabRow) tabRow.scrollLeft = tabRowScrollFor(tabRow, tabButton);
             document.title = SECTIONS[tabId] ? `${SECTIONS[tabId]} · ${SITE_TITLE}` : SITE_TITLE;
             // Lets other features (like Roll the dice) react to any tab change, including back/forward
             document.dispatchEvent(new CustomEvent('tabchange', { detail: { tab: tabId } }));
@@ -2742,7 +2750,7 @@
             const GAP = 24;           // space between the two pages while dragging
             const MS = 260;
             let start = null, dx = 0, mode = null, busy = false;
-            let current = null, peek = null, peekDir = 0, width = 0, pendingX = null, frame = 0;
+            let current = null, peek = null, peekDir = 0, width = 0, pendingX = null, frame = 0, lastP = 0;
 
             // Apply the finger's latest position once per frame (touch events can outpace the screen)
             function render() {
@@ -2754,8 +2762,12 @@
                 move(current, dx, 0);
                 const i = activeIndex();
                 if (peek) {
+                    const p = Math.min(1, Math.abs(dx) / width);
                     move(peek, dx + dir * width, 0);
-                    placeIndicator(tabList[i], tabList[i + dir], Math.min(1, Math.abs(dx) / width), 0);
+                    placeIndicator(tabList[i], tabList[i + dir], p, 0);
+                    tintLabels(tabList[i], tabList[i + dir], p, 0);
+                    scrollRow(p);
+                    lastP = p;
                 }
             }
 
@@ -2774,6 +2786,30 @@
                 indicator.style.transform = `translateX(${left}px) scaleX(${w})`;
             }
             const syncIndicator = (ms) => placeIndicator(tabList[activeIndex()], null, 0, ms);
+
+            // Tab labels: blend the dark "selected" colour from one label to the other with the drag
+            function tintLabels(fromTab, toTab, p, ms) {
+                const mix = (pct) => `color-mix(in srgb, var(--text-primary) ${pct}%, var(--text-tertiary))`;
+                [fromTab, toTab].forEach(t => { if (t) t.style.transition = ms ? `color ${ms}ms ease` : 'none'; });
+                if (fromTab) fromTab.style.color = mix(Math.round((1 - p) * 100));
+                if (toTab) toTab.style.color = mix(Math.round(p * 100));
+            }
+            function clearLabels() { tabList.forEach(t => { t.style.color = ''; t.style.transition = ''; }); }
+
+            // Tab row (scrolls sideways on phones): glide toward the incoming tab with the drag,
+            // so a label at the edge comes into view gradually instead of snapping at the end
+            let rowFrom = 0, rowTo = 0, rowAnim = 0;
+            function scrollRow(p) { tabRow.scrollLeft = rowFrom + (rowTo - rowFrom) * p; }
+            function animateRow(toP, fromP, ms) {
+                cancelAnimationFrame(rowAnim);
+                const t0 = performance.now();
+                const step = (now) => {
+                    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+                    scrollRow(fromP + (toP - fromP) * e);
+                    if (k < 1) rowAnim = requestAnimationFrame(step);
+                };
+                rowAnim = requestAnimationFrame(step);
+            }
             document.addEventListener('tabchange', () => { if (!busy) syncIndicator(MS); });
             window.addEventListener('resize', () => syncIndicator(0));
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncIndicator(0));
@@ -2795,7 +2831,11 @@
             function showPeek(dir) {
                 if (peekDir === dir) return;
                 reset(peek); peek = null; peekDir = dir;
-                const el = contentFor(tabList[activeIndex() + dir]);
+                clearLabels();
+                tabRow.scrollLeft = rowFrom;
+                const nextTab = tabList[activeIndex() + dir];
+                rowTo = nextTab ? tabRowScrollFor(tabRow, nextTab) : rowFrom;
+                const el = contentFor(nextTab);
                 if (!el) return;
                 const sectionTop = section.getBoundingClientRect().top;
                 const anchorTop = tabsAnchor.getBoundingClientRect().top;
@@ -2823,6 +2863,7 @@
                 if (!current) { start = null; return; }
                 start = { x: t.clientX, y: t.clientY, time: Date.now() };
                 dx = 0; mode = null; peekDir = 0; width = current.offsetWidth + GAP; pendingX = null;
+                cancelAnimationFrame(rowAnim); rowFrom = rowTo = tabRow.scrollLeft; lastP = 0;
             }, { passive: true });
 
             section.addEventListener('touchmove', (e) => {
@@ -2848,6 +2889,10 @@
                 const i = activeIndex();
                 busy = true;
                 placeIndicator(tabList[i], commit ? tabList[i + dir] : null, commit ? 1 : 0, MS);
+                if (nb) {
+                    tintLabels(tabList[i], tabList[i + dir], commit ? 1 : 0, MS);
+                    animateRow(commit ? 1 : 0, lastP, MS);
+                }
                 if (commit) {
                     move(el, -dir * width, MS);
                     move(nb, 0, MS);
@@ -2866,6 +2911,7 @@
                         reset(el); reset(nb);
                         if (nb) nb.style.animation = '';
                     }
+                    clearLabels();
                     peek = null; peekDir = 0; busy = false;
                 }, MS);
             }
