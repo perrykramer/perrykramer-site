@@ -1389,6 +1389,38 @@
             }
         }
 
+        /* ---------- Sticky tab row ---------- */
+        /* The tab row stays at the top while you scroll, so you can switch tabs from anywhere */
+        .tabs {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: var(--bg-primary);
+            /* reach the section's side padding so cards don't peek out at the edges */
+            margin-left: -0.5rem;
+            margin-right: -0.5rem;
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+            transition: border-color 0.3s, background 0.3s;
+        }
+
+        .tabs-anchor { height: 0; }
+
+        /* Tall enough that the tab row can stay stuck at the top even on a short tab */
+        .tab-content.active {
+            min-height: 100vh;
+            animation: tab-fade 0.25s ease;
+        }
+
+        @keyframes tab-fade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tab-content.active { animation: none; }
+        }
+
         /* ---------- Roll the dice ---------- */
         .tabs { align-items: center; }
 
@@ -1486,6 +1518,8 @@
         }
 
         .dice-close:hover { color: #141210; }
+
+        .dice-kicker[hidden] { display: none; }
 
         .dice-kicker {
             font-size: 0.7rem;
@@ -1610,7 +1644,25 @@
 
         @media (max-width: 768px) {
             .dice-btn span { display: none; }
-            .dice-btn { padding: 0.4rem; }
+            /* On phones the tab row scrolls sideways, so the die floats in the bottom-right corner instead */
+            .dice-btn {
+                position: fixed;
+                right: 18px;
+                bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+                z-index: 60;
+                width: 60px;
+                height: 60px;
+                padding: 0;
+                margin: 0;
+                justify-content: center;
+                background: #f3eee3;
+                color: #1a1a1a;
+                border-color: #1a1a1a;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+                -webkit-tap-highlight-color: transparent;
+            }
+            .dice-btn:hover { background: #f3eee3; color: #1a1a1a; }
+            .dice-btn .dice-icon { width: 32px; height: 32px; }
             .dice-card { padding: 2rem 1.25rem 1.25rem; }
             .dice-visual .sketch-icon { width: 150px; height: 150px; }
         }
@@ -1758,6 +1810,7 @@
     -->
 
     <section class="tabbed-section">
+        <div class="tabs-anchor" aria-hidden="true"></div>
         <div class="tabs">
             <button class="tab active" data-tab="bookshelf">Bookshelf</button>
             <button class="tab" data-tab="writing-and-projects">Writing &amp; Projects</button>
@@ -2570,9 +2623,11 @@
             const tabButton = document.querySelector(`.tab[data-tab="${tabId}"]`);
             const tabContent = document.getElementById(tabId);
             if (!tabButton || !tabContent) return;
-            tabs.forEach(t => t.classList.remove('active'));
-            tabContents.forEach(tc => tc.classList.remove('active'));
-            tabButton.classList.add('active');
+            tabs.forEach(t => t.classList.toggle('active', t === tabButton));
+            // Swap the content in one pass. Hiding every tab first and then measuring the tab row
+            // (below) made the page briefly end just under the tabs, and iOS Safari pulled the
+            // scroll position up to fit that short page before the new tab appeared.
+            tabContents.forEach(tc => tc.classList.toggle('active', tc === tabContent));
             const tabRow = tabButton.parentElement;
             if (tabRow && tabRow.scrollWidth > tabRow.clientWidth) {
                 const left = tabButton.offsetLeft - tabRow.offsetLeft;
@@ -2580,7 +2635,6 @@
                     tabRow.scrollLeft = Math.max(0, left - 16);
                 }
             }
-            tabContent.classList.add('active');
             document.title = SECTIONS[tabId] ? `${SECTIONS[tabId]} · ${SITE_TITLE}` : SITE_TITLE;
             // Lets other features (like Roll the dice) react to any tab change, including back/forward
             document.dispatchEvent(new CustomEvent('tabchange', { detail: { tab: tabId } }));
@@ -2608,8 +2662,30 @@
             link.setAttribute('href', sectionUrl(link.getAttribute('data-tab')));
         });
 
+        // Switching tabs from partway down the page: start the new tab at its top, with the
+        // tab row left exactly where it was (stuck to the top of the screen).
+        // The empty .tabs-anchor marker sits where the tab row would be if it weren't stuck.
+        const tabsAnchor = document.querySelector('.tabs-anchor');
+        function jumpToTabs() {
+            if (!tabsAnchor) return;
+            // How far above the top of the screen the tab row's natural spot is (negative = above)
+            const offset = Math.ceil(tabsAnchor.getBoundingClientRect().top);
+            if (offset >= 0) return;
+            // The page scrolls smoothly by default; turn that off for this jump (and make sure
+            // the browser has applied it) so it doesn't glide up through the page
+            const root = document.documentElement;
+            root.style.scrollBehavior = 'auto';
+            void getComputedStyle(root).scrollBehavior;
+            try { window.scrollBy({ top: offset, behavior: 'instant' }); }
+            catch (e) { window.scrollBy(0, offset); }
+            root.style.scrollBehavior = '';
+        }
+
         tabs.forEach(tab => {
-            tab.addEventListener('click', () => goToSection(tab.getAttribute('data-tab')));
+            tab.addEventListener('click', () => {
+                goToSection(tab.getAttribute('data-tab'));
+                jumpToTabs();
+            });
         });
 
         // Nav and hero links: switch tab and scroll down to it
@@ -3452,7 +3528,7 @@
             const diceMore = document.getElementById('diceMore');
             const diceCount = document.getElementById('diceCount');
             const diceAgain = document.getElementById('diceAgain');
-            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': 'From my adventures' };
+            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': '' };
 
             let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
 
@@ -3494,6 +3570,7 @@
 
             function render(tabId, item) {
                 diceKicker.textContent = rollableTabs[tabId];
+                diceKicker.hidden = !rollableTabs[tabId];
                 diceVisual.innerHTML = '';
                 diceMore.hidden = true;
                 currentBook = null;
@@ -3543,7 +3620,7 @@
 
             function roll(fromBtn) {
                 const tabId = activeTabId();
-                if (!rollableTabs[tabId]) return;
+                if (!(tabId in rollableTabs)) return;
                 const item = next(tabId);
                 if (!item) return;
                 spin(fromBtn);
@@ -3563,12 +3640,24 @@
 
             // Only show the die on tabs it can roll
             function syncButton() {
-                diceBtn.hidden = !rollableTabs[activeTabId()];
+                diceBtn.hidden = !(activeTabId() in rollableTabs);
             }
             // Re-check whenever the active tab changes, however it changed (clicks, links, back/forward)
             const tabWatcher = new MutationObserver(syncButton);
             document.querySelectorAll('.tab-content').forEach(tc => tabWatcher.observe(tc, { attributes: true, attributeFilter: ['class'] }));
             syncButton();
+
+            // On phones the die floats in the corner: lift it out of the sideways-scrolling tab row
+            // (fixed buttons inside a scroll box can get clipped on iOS Safari)
+            const diceHome = diceBtn.parentElement;
+            const phoneQuery = window.matchMedia('(max-width: 768px)');
+            function placeDice() {
+                if (phoneQuery.matches) { if (diceBtn.parentElement !== document.body) document.body.appendChild(diceBtn); }
+                else if (diceBtn.parentElement !== diceHome) diceHome.appendChild(diceBtn);
+            }
+            placeDice();
+            if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', placeDice);
+            else if (phoneQuery.addListener) phoneQuery.addListener(placeDice);
 
             diceBtn.addEventListener('click', () => roll(diceBtn));
             diceAgain.addEventListener('click', () => roll(diceAgain));
