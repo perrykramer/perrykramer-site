@@ -1476,11 +1476,6 @@
            target is removed from the page stops reaching the button's touchmove/touchend */
         .dice-btn .dice-icon { pointer-events: none; }
         .dice-btn.dice-physics .dice-icon { animation: none !important; }
-        .dice-btn.dice-landed .dice-icon { animation: dice-land 0.3s cubic-bezier(.3, 1.6, .5, 1); }
-        @keyframes dice-land {
-            0% { transform: scale(1.25); }
-            100% { transform: scale(1); }
-        }
 
         @keyframes dice-wobble {
             0%, 100% { transform: rotate(0); }
@@ -4091,6 +4086,9 @@
                 const FRICTION = 2.6;       // per second, sliding
                 const SPIN_FRICTION = 1.4;  // per second, spinning: the tumble is where the energy lives
                 const MAX_SPIN = 1800;      // deg/s
+                const BOWL = 45;            // the bubble is a shallow bowl: pull to the middle, per s²
+                const ROLL = 55;            // rolling resistance, px/s² (lets it come to rest, no endless wobble)
+                const SETTLE = 32;          // once slow, a tilted die tips flat onto its nearest side
                 const icon = diceBtn.querySelector('.dice-icon');
                 let px = 0, py = 0, vx = 0, vy = 0, ang = 0, w = 0;   // offset px, px/s, deg, deg/s
                 let held = false, armed = false, raf = 0, last = 0, quarter = 0, restFor = 0, shown = 5;
@@ -4099,7 +4097,6 @@
 
                 function wake() {
                     if (raf) return;
-                    icon.style.transition = '';
                     diceBtn.classList.add('dice-physics');
                     last = performance.now();
                     raf = requestAnimationFrame(step);
@@ -4107,6 +4104,8 @@
                 function step(now) {
                     raf = 0;
                     const dt = Math.min(0.033, (now - last) / 1000); last = now;
+                    // Bowl: always sliding back toward the middle, so it ends up there as it loses energy
+                    vx -= px * BOWL * dt; vy -= py * BOWL * dt;
                     px += vx * dt; py += vy * dt;
                     const d = Math.hypot(px, py);
                     if (d > WALL) {
@@ -4125,6 +4124,14 @@
                     }
                     const f = Math.exp(-FRICTION * dt), sf = Math.exp(-SPIN_FRICTION * dt);
                     vx *= f; vy *= f; w *= sf;
+                    const sp = Math.hypot(vx, vy);
+                    if (sp > 0) { const k = Math.max(0, sp - ROLL * dt) / sp; vx *= k; vy *= k; }
+                    // Slow enough and it tips flat onto the nearest side (a quarter turn), like a real die
+                    const flat = Math.round(ang / 90) * 90;
+                    if (Math.abs(w) < 260) {
+                        w += (flat - ang) * SETTLE * dt * 10;
+                        w *= Math.exp(-6 * dt);
+                    }
                     ang += w * dt;
                     // Each quarter turn while rolling shows the next face
                     const q = Math.round(ang / 90);
@@ -4135,26 +4142,22 @@
                         const k = Math.abs(w) * 0.18, a = Math.random() * Math.PI * 2;
                         vx += Math.cos(a) * k; vy += Math.sin(a) * k;
                     }
-                    const moving = Math.hypot(vx, vy) > 25 || Math.abs(w) > 70;
+                    const moving = Math.hypot(vx, vy) > 6 || Math.abs(w) > 12 || Math.hypot(px, py) > 1 || Math.abs(flat - ang) > 1;
                     restFor = moving ? 0 : restFor + dt;
-                    if (!armed) {
-                        // Not rolling: no tumbling, ease back upright
-                        ang += (Math.round(ang / 360) * 360 - ang) * Math.min(1, dt * 8);
-                    }
                     render();
-                    if (armed && !held && restFor > 0.12) return land();
-                    if (!held && !armed && restFor > 0.2) return sleep();
+                    if (armed && !held && restFor > 0.08) return land();
+                    if (!held && !armed && restFor > 0.08) return sleep();
                     raf = requestAnimationFrame(step);
                 }
                 function render() {
                     icon.style.transform = `translate(${px.toFixed(2)}px, ${py.toFixed(2)}px) rotate(${ang.toFixed(1)}deg)`;
                 }
                 function sleep() {
-                    // Slide back to the middle and square up
-                    px = py = vx = vy = w = 0; ang = 0;
-                    icon.style.transition = 'transform 0.25s ease-out';
-                    icon.style.transform = '';
-                    setTimeout(() => { if (!raf) { icon.style.transition = ''; diceBtn.classList.remove('dice-physics'); } }, 260);
+                    // It has come to rest in the middle of the bowl, flat on a side: just stop
+                    // (the leftover fraction of a pixel/degree is dropped, which you can't see)
+                    vx = vy = w = 0; px = py = 0;
+                    ang = ((Math.round(ang / 90) * 90) % 360 + 360) % 360;
+                    render();
                 }
                 function land() {
                     // It has stopped: settle square on whatever face is showing
@@ -4162,10 +4165,7 @@
                     face = shown; draw(face, true);
                     try { localStorage.setItem(FACE_KEY, String(face)); } catch (err) { /* private mode */ }
                     sleep();
-                    diceBtn.classList.remove('dice-landed'); void diceBtn.offsetWidth;
-                    diceBtn.classList.add('dice-landed');
                     if (navigator.vibrate) navigator.vibrate(15);
-                    setTimeout(() => diceBtn.classList.remove('dice-landed'), 320);
                 }
 
                 // The finger is moving the bubble: its change in velocity kicks the die the other way
