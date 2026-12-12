@@ -1698,6 +1698,22 @@
                 pointer-events: none;
             }
             .dice-btn .dice-icon { width: 32px; height: 32px; }
+            /* Hold the die to pick it up and drag it anywhere, AssistiveTouch-style */
+            .dice-btn {
+                touch-action: none;
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+            .dice-btn.dice-lifted {
+                transform: scale(1.12);
+                box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+                transition: opacity 0.25s ease, transform 0.18s ease, box-shadow 0.18s ease;
+            }
+            .dice-btn.dice-snapping {
+                transition: opacity 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease,
+                    left 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15), top 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+            }
             .dice-card { padding: 2rem 1.25rem 1.25rem; }
             .dice-visual .sketch-icon { width: 150px; height: 150px; }
         }
@@ -3920,7 +3936,129 @@
             if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', () => { placeDice(); syncDiceAway(); });
             else if (phoneQuery.addListener) phoneQuery.addListener(() => { placeDice(); syncDiceAway(); });
 
-            diceBtn.addEventListener('click', () => roll(diceBtn));
+            // Phones: hold the die for a moment to pick it up, drag it anywhere, and on release it
+            // glides to the nearest screen edge (like iPhone AssistiveTouch). The spot is remembered,
+            // so the die comes back there after hiding on the hero, and on the next visit.
+            const dragDice = (() => {
+                const HOLD_MS = 400, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
+                const tabRow = document.querySelector('.tabs');
+                const safeProbe = document.createElement('div');
+                safeProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom, 0px)';
+                document.body.appendChild(safeProbe);
+                let spot = null;
+                try { spot = JSON.parse(localStorage.getItem(SPOT_KEY)); } catch (err) { spot = null; }
+                if (!spot || !['left', 'right', 'top', 'bottom'].includes(spot.edge) || !(spot.frac >= 0 && spot.frac <= 1)) spot = null;
+
+                // The area the die may sit in: below the sticky tab row, above the home indicator
+                function bounds() {
+                    const size = diceBtn.offsetWidth || 60;
+                    const W = document.documentElement.clientWidth, H = window.innerHeight;
+                    const minX = M, maxX = W - M - size;
+                    const minY = (tabRow ? tabRow.offsetHeight : 0) + M;
+                    const maxY = H - (safeProbe.offsetHeight || 0) - 22 - size;
+                    return { size, minX, maxX, minY, maxY: Math.max(minY, maxY) };
+                }
+                const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+                function setXY(x, y) {
+                    diceBtn.style.left = x + 'px'; diceBtn.style.top = y + 'px';
+                    diceBtn.style.right = 'auto'; diceBtn.style.bottom = 'auto';
+                }
+                function spotXY(sp, b) {
+                    const along = (lo, hi) => lo + sp.frac * (hi - lo);
+                    if (sp.edge === 'left') return [b.minX, along(b.minY, b.maxY)];
+                    if (sp.edge === 'right') return [b.maxX, along(b.minY, b.maxY)];
+                    if (sp.edge === 'top') return [along(b.minX, b.maxX), b.minY];
+                    return [along(b.minX, b.maxX), b.maxY];
+                }
+                // Nearest edge to where the die was dropped, and how far along that edge it sits
+                function nearestSpot(x, y, b) {
+                    x = clamp(x, b.minX, b.maxX); y = clamp(y, b.minY, b.maxY);
+                    const d = { left: x - b.minX, right: b.maxX - x, top: y - b.minY, bottom: b.maxY - y };
+                    const edge = Object.keys(d).reduce((a, k) => (d[k] < d[a] ? k : a), 'right');
+                    const fr = (v, lo, hi) => (hi > lo ? (v - lo) / (hi - lo) : 0);
+                    const frac = edge === 'left' || edge === 'right' ? fr(y, b.minY, b.maxY) : fr(x, b.minX, b.maxX);
+                    return { edge, frac: clamp(frac, 0, 1) };
+                }
+                function apply() {
+                    if (!phoneQuery.matches) { diceBtn.style.left = diceBtn.style.top = diceBtn.style.right = diceBtn.style.bottom = ''; return; }
+                    if (!spot || state) return;
+                    const [x, y] = spotXY(spot, bounds());
+                    setXY(x, y);
+                }
+
+                let state = null; // null | 'pending' | 'dragging'
+                let holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
+                function pickUp() {
+                    state = 'dragging';
+                    const r = diceBtn.getBoundingClientRect();
+                    // Measure without the lift's scale so the die doesn't jump under the finger
+                    const size = diceBtn.offsetWidth, left = r.left + (r.width - size) / 2, top = r.top + (r.height - size) / 2;
+                    grabDX = startX - left; grabDY = startY - top;
+                    diceBtn.classList.remove('dice-snapping');
+                    setXY(left, top);
+                    diceBtn.classList.add('dice-lifted');
+                }
+                function drop() {
+                    const b = bounds();
+                    const x = parseFloat(diceBtn.style.left) || 0, y = parseFloat(diceBtn.style.top) || 0;
+                    spot = nearestSpot(x, y, b);
+                    try { localStorage.setItem(SPOT_KEY, JSON.stringify(spot)); } catch (err) { /* private mode */ }
+                    diceBtn.classList.remove('dice-lifted');
+                    diceBtn.classList.add('dice-snapping');
+                    void diceBtn.offsetWidth;
+                    const [sx, sy] = spotXY(spot, b);
+                    setXY(sx, sy);
+                    setTimeout(() => diceBtn.classList.remove('dice-snapping'), 380);
+                }
+                function end(e) {
+                    clearTimeout(holdTimer);
+                    if (state === 'dragging') {
+                        if (e && e.cancelable) e.preventDefault(); // no click, so no roll
+                        ignoreClickUntil = Date.now() + 500;
+                        state = null;
+                        drop();
+                    } else state = null;
+                    touchId = null;
+                }
+
+                diceBtn.addEventListener('touchstart', (e) => {
+                    if (!phoneQuery.matches || e.touches.length !== 1) return;
+                    const t = e.changedTouches[0];
+                    touchId = t.identifier; startX = t.clientX; startY = t.clientY;
+                    state = 'pending';
+                    clearTimeout(holdTimer);
+                    holdTimer = setTimeout(() => { if (state === 'pending') pickUp(); }, HOLD_MS);
+                }, { passive: true });
+                diceBtn.addEventListener('touchmove', (e) => {
+                    if (!state) return;
+                    const t = Array.from(e.changedTouches).find((tt) => tt.identifier === touchId);
+                    if (!t) return;
+                    if (e.cancelable) e.preventDefault();
+                    if (state === 'pending') {
+                        // Moved before the hold finished: that's not a pick-up (and not a tap either)
+                        if (Math.hypot(t.clientX - startX, t.clientY - startY) > SLOP) { clearTimeout(holdTimer); state = null; ignoreClickUntil = Date.now() + 500; }
+                        return;
+                    }
+                    const b = bounds();
+                    setXY(clamp(t.clientX - grabDX, M / 2, b.maxX + M / 2), clamp(t.clientY - grabDY, M / 2, window.innerHeight - b.size - M / 2));
+                }, { passive: false });
+                diceBtn.addEventListener('touchend', end);
+                diceBtn.addEventListener('touchcancel', end);
+                // A long press on iOS can raise the callout / context menu; the die doesn't need one
+                diceBtn.addEventListener('contextmenu', (e) => { if (phoneQuery.matches) e.preventDefault(); });
+
+                window.addEventListener('resize', apply);
+                if (window.visualViewport) window.visualViewport.addEventListener('resize', apply);
+                apply();
+                return { apply, swallowClick: () => Date.now() < ignoreClickUntil };
+            })();
+            if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', dragDice.apply);
+            else if (phoneQuery.addListener) phoneQuery.addListener(dragDice.apply);
+
+            diceBtn.addEventListener('click', (e) => {
+                if (dragDice.swallowClick()) { e.preventDefault(); return; }
+                roll(diceBtn);
+            });
             diceAgain.addEventListener('click', () => roll(diceAgain));
             diceModal.querySelector('.dice-close').addEventListener('click', closeDice);
             diceModal.querySelector('.dice-backdrop').addEventListener('click', closeDice);
