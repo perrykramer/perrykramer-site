@@ -1475,7 +1475,8 @@
         /* Touches must land on the button itself: the pips get redrawn mid-shake, and a touch whose
            target is removed from the page stops reaching the button's touchmove/touchend */
         .dice-btn .dice-icon { pointer-events: none; }
-        .dice-btn.dice-shaking .dice-icon { animation: dice-rattle 0.7s linear; }
+        .dice-btn.dice-shaking .dice-icon { animation: dice-rattle 0.7s linear infinite; }
+        .dice-btn.dice-spinout .dice-icon { animation: dice-spinout 1.4s cubic-bezier(.15, .6, .3, 1) forwards; }
         .dice-btn.dice-landed .dice-icon { animation: dice-land 0.3s cubic-bezier(.3, 1.6, .5, 1); }
         @keyframes dice-rattle {
             0% { transform: translate(0, 0) rotate(0); }
@@ -1487,6 +1488,17 @@
             75% { transform: translate(5px, -4px) rotate(-560deg); }
             88% { transform: translate(-3px, 2px) rotate(-680deg); }
             100% { transform: translate(0, 0) rotate(-720deg); }
+        }
+        /* After letting go it keeps tumbling around the bubble and slows to a stop */
+        @keyframes dice-spinout {
+            0% { transform: translate(0, 0) rotate(0); }
+            10% { transform: translate(7px, -5px) rotate(-200deg); }
+            22% { transform: translate(-7px, 6px) rotate(-400deg); }
+            36% { transform: translate(6px, 5px) rotate(-580deg); }
+            52% { transform: translate(-4px, -4px) rotate(-720deg); }
+            70% { transform: translate(3px, 2px) rotate(-830deg); }
+            86% { transform: translate(-1px, 1px) rotate(-890deg); }
+            100% { transform: translate(0, 0) rotate(-900deg); }
         }
         @keyframes dice-land {
             0% { transform: scale(1.25); }
@@ -4046,7 +4058,7 @@
                     6: [['tl', 0], ['tr', 1], ['ml', 0], ['mr', 0], ['bl', 0], ['br', 0]]
                 };
                 const group = diceBtn.querySelector('.dice-icon g');
-                let face = 5, rolling = false;
+                let face = 5;
                 try { const saved = parseInt(localStorage.getItem(FACE_KEY), 10); if (saved >= 1 && saved <= 6) face = saved; } catch (err) { /* private mode */ }
                 function draw(n) {
                     if (!group) return;
@@ -4059,30 +4071,51 @@
                         group.appendChild(c);
                     });
                 }
-                function roll() {
-                    rolling = true;
-                    diceBtn.classList.remove('dice-landed');
+                // A shake arms the die: it rattles with flickering pips for as long as it's held.
+                // Letting go (release) sets it tumbling, the flicker slows down, and it lands.
+                let state = 'idle', flicker = 0, shown = 5;
+                const randomFace = (not) => { let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === not); return n; };
+                function flick() { shown = randomFace(shown); draw(shown); }
+                function arm() {
+                    if (state !== 'idle') return;
+                    state = 'armed';
+                    diceBtn.classList.remove('dice-landed', 'dice-spinout');
                     diceBtn.classList.add('dice-shaking');
-                    let shown = face;
-                    const flicker = setInterval(() => {
-                        let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === shown);
-                        shown = n; draw(n);
-                    }, 90);
-                    setTimeout(() => {
-                        clearInterval(flicker);
-                        // Land on a random face; a different one from before, so the roll always shows
-                        let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === face);
-                        face = n; draw(face);
-                        try { localStorage.setItem(FACE_KEY, String(face)); } catch (err) { /* private mode */ }
-                        diceBtn.classList.remove('dice-shaking');
-                        void diceBtn.offsetWidth;
-                        diceBtn.classList.add('dice-landed');
-                        if (navigator.vibrate) navigator.vibrate(15);
-                        setTimeout(() => { diceBtn.classList.remove('dice-landed'); rolling = false; }, 320);
-                    }, 700);
+                    shown = face;
+                    flicker = setInterval(flick, 80);
                 }
+                function release() {
+                    if (state !== 'armed') return;
+                    state = 'spinning';
+                    clearInterval(flicker);
+                    diceBtn.classList.remove('dice-shaking');
+                    void diceBtn.offsetWidth;
+                    diceBtn.classList.add('dice-spinout');
+                    // Pips keep flickering but slow down with the spin: 70ms gaps growing to ~300ms
+                    let gap = 70, elapsed = 0;
+                    const tick = () => {
+                        elapsed += gap;
+                        if (elapsed >= 1300) return land();
+                        flick();
+                        gap = Math.min(320, gap * 1.22);
+                        flicker = setTimeout(tick, gap);
+                    };
+                    flicker = setTimeout(tick, gap);
+                }
+                function land() {
+                    // Land on a random face; a different one from before, so the roll always shows
+                    face = randomFace(face); draw(face);
+                    try { localStorage.setItem(FACE_KEY, String(face)); } catch (err) { /* private mode */ }
+                    diceBtn.classList.remove('dice-spinout');
+                    void diceBtn.offsetWidth;
+                    diceBtn.classList.add('dice-landed');
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    setTimeout(() => { diceBtn.classList.remove('dice-landed'); state = 'idle'; }, 320);
+                }
+                // Shaking the phone: a short rattle, then the same spin-out
+                function roll() { if (state !== 'idle') return; arm(); setTimeout(release, 500); }
                 if (face !== 5) draw(face);
-                return { roll, busy: () => rolling, get: () => face };
+                return { arm, release, roll, busy: () => state !== 'idle', armed: () => state === 'armed' };
             })();
 
             // Shake the phone itself to roll the die (when it's on screen). iOS needs permission, which
@@ -4205,7 +4238,7 @@
                     step(x - shake.x, 'X'); step(y - shake.y, 'Y');
                     shake.x = x; shake.y = y;
                     shake.flips = shake.flips.filter((t) => now - t < SHAKE_WINDOW);
-                    if (shake.flips.length >= SHAKES && !diceFace.busy()) { diceFace.roll(); resetShake(x, y); }
+                    if (shake.flips.length >= SHAKES && !diceFace.busy()) { diceFace.arm(); resetShake(x, y); }
                 }
 
                 let moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
@@ -4233,6 +4266,7 @@
                 }
                 function end(e) {
                     clearTimeout(holdTimer);
+                    if (diceFace.armed()) { moved = true; diceFace.release(); }
                     if (state === 'dragging' && !moved) {
                         // Lifted but never moved: a slightly slow tap, so settle back and let the click roll
                         state = null;
