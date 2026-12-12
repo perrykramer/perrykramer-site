@@ -1524,6 +1524,19 @@
         }
 
         .dice-card.deal { animation: dice-deal 0.45s cubic-bezier(.2,.8,.3,1); }
+        /* Stepping through the list one by one (swipe, or the arrow keys) */
+        .dice-card.from-right { animation: dice-from-right 0.28s cubic-bezier(.2,.8,.3,1); }
+        .dice-card.from-left { animation: dice-from-left 0.28s cubic-bezier(.2,.8,.3,1); }
+        .dice-card { touch-action: pan-y; }
+
+        @keyframes dice-from-right {
+            0% { opacity: 0; transform: translateX(40px); }
+            100% { opacity: 1; transform: none; }
+        }
+        @keyframes dice-from-left {
+            0% { opacity: 0; transform: translateX(-40px); }
+            100% { opacity: 1; transform: none; }
+        }
 
         @keyframes dice-deal {
             0% { opacity: 0; transform: translateY(18px) rotate(-3deg) scale(0.96); }
@@ -1775,7 +1788,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .dice-icon, .dice-card.deal { animation: none !important; }
+            .dice-icon, .dice-card.deal, .dice-card.from-left, .dice-card.from-right { animation: none !important; }
             .dice-btn { transition: none !important; }
         }
     </style>
@@ -2546,7 +2559,7 @@
             <div class="dice-footer">
                 <span class="dice-count" id="diceCount"></span>
                 <div class="dice-actions">
-                    <button class="dice-again" id="diceAgain" type="button"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle cx="20.1" cy="20.2" r="2.3" fill="currentColor"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg>Roll again</button>
+                    <button class="dice-again" id="diceAgain" type="button"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle cx="20.1" cy="20.2" r="2.3" fill="currentColor"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg><span id="diceAgainLabel">Roll dice again</span></button>
                     <span class="dice-hint" aria-hidden="true">or press <kbd>R</kbd></span>
                 </div>
             </div>
@@ -3857,7 +3870,10 @@
             const diceLink = document.getElementById('diceLink');
             const rollableTabs = { 'bookshelf': true, 'mental-models': true, 'adventures': true, 'writing-and-projects': true, 'nyc-top-3s': true };
 
+            const diceAgainLabel = document.getElementById('diceAgainLabel');
             let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
+            // What the card is showing, so a swipe or arrow key can step to its neighbour
+            let currentTab = null, currentItem = null;
 
             function activeTabId() {
                 const t = document.querySelector('.tab-content.active');
@@ -3895,7 +3911,9 @@
                 return last;
             }
 
-            function render(tabId, item) {
+            function render(tabId, item, countText) {
+                currentTab = tabId;
+                currentItem = item;
                 diceVisual.innerHTML = '';
                 diceMore.hidden = true;
                 diceLink.hidden = true;
@@ -3969,11 +3987,47 @@
                     diceSub.textContent = '';
                 }
 
-                diceCount.textContent = poolSize > 1 ? `${seen} of ${poolSize}` : '';
-                diceCard.classList.remove('deal');
-                void diceCard.offsetWidth; // restart the deal animation
-                diceCard.classList.add('deal');
+                diceCount.textContent = countText;
                 diceCard.scrollTop = 0;
+            }
+
+            function animateCard(cls) {
+                diceCard.classList.remove('deal', 'from-left', 'from-right');
+                void diceCard.offsetWidth; // restart the animation
+                diceCard.classList.add(cls);
+            }
+
+            function openCard(focusEl) {
+                if (diceModal.classList.contains('active')) return;
+                diceModal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                focusEl.focus({ preventScroll: true });
+            }
+
+            // Tapping one item opens the same card on that item. The button says "Roll dice"
+            // until you roll, then "Roll dice again".
+            function positionText(tabId, item) {
+                const items = pool(tabId);
+                return items.length > 1 ? `${items.indexOf(item) + 1} of ${items.length}` : '';
+            }
+
+            function openItem(tabId, item) {
+                render(tabId, item, positionText(tabId, item));
+                diceAgainLabel.textContent = 'Roll dice';
+                animateCard('deal');
+                openCard(diceAgain);
+            }
+
+            // One step left or right through the list, in the order it's laid out (wraps at the ends)
+            function step(dir) {
+                if (!currentTab) return;
+                const items = pool(currentTab);
+                if (items.length < 2) return;
+                let i = items.indexOf(currentItem);
+                if (i === -1) i = 0;
+                const item = items[(i + dir + items.length) % items.length];
+                render(currentTab, item, positionText(currentTab, item));
+                animateCard(dir > 0 ? 'from-right' : 'from-left');
             }
 
             function spin(btn) {
@@ -3989,18 +4043,16 @@
                 const item = next(tabId);
                 if (!item) return;
                 spin(fromBtn);
-                render(tabId, item);
-                if (!diceModal.classList.contains('active')) {
-                    diceModal.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                    diceAgain.focus();
-                }
+                render(tabId, item, poolSize > 1 ? `${seen} of ${poolSize}` : '');
+                diceAgainLabel.textContent = 'Roll dice again';
+                animateCard('deal');
+                openCard(diceAgain);
             }
 
             function closeDice() {
                 diceModal.classList.remove('active');
                 document.body.style.overflow = '';
-                diceBtn.focus();
+                diceBtn.focus({ preventScroll: true });
             }
 
             // Only show the die on tabs it can roll
@@ -4438,6 +4490,64 @@
                 roll(diceBtn);
             });
             diceAgain.addEventListener('click', () => roll(diceAgain));
+
+            // Tap a mental model or a photo to open it on the card
+            [['mental-models', '.grid-item'], ['adventures', '.photo-item']].forEach(([tabId, sel]) => {
+                const tab = document.getElementById(tabId);
+                if (!tab) return;
+                tab.addEventListener('click', (e) => {
+                    const item = e.target.closest(sel);
+                    if (item && tab.contains(item)) openItem(tabId, item);
+                });
+            });
+
+            // Swipe the card left or right to go to the next or previous one. The card follows
+            // your finger, then slides on (or springs back if it wasn't far enough).
+            (function swipeCard() {
+                let sx = 0, sy = 0, st = 0, dx = 0, mode = null, tracking = false;
+                diceCard.addEventListener('touchstart', (e) => {
+                    if (e.touches.length !== 1) { tracking = false; return; }
+                    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+                    dx = 0; mode = null; tracking = true;
+                }, { passive: true });
+                diceCard.addEventListener('touchmove', (e) => {
+                    if (!tracking) return;
+                    const mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
+                    if (!mode) {
+                        if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+                        mode = Math.abs(mx) > Math.abs(my) * 1.3 ? 'swipe' : 'scroll';
+                    }
+                    if (mode !== 'swipe') return;
+                    e.preventDefault();
+                    dx = mx;
+                    diceCard.classList.remove('deal', 'from-left', 'from-right');
+                    diceCard.style.transition = 'none';
+                    diceCard.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+                    diceCard.style.opacity = String(Math.max(0.4, 1 - Math.abs(dx) / 600));
+                }, { passive: false });
+                function finish() {
+                    if (!tracking) return;
+                    tracking = false;
+                    if (mode !== 'swipe') return;
+                    const speed = Math.abs(dx) / Math.max(1, Date.now() - st);
+                    const far = Math.abs(dx) > 70 || (speed > 0.4 && Math.abs(dx) > 30);
+                    diceCard.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+                    if (!far) {
+                        diceCard.style.transform = ''; diceCard.style.opacity = '';
+                        setTimeout(() => { diceCard.style.transition = ''; }, 200);
+                        return;
+                    }
+                    const dir = dx < 0 ? 1 : -1;
+                    diceCard.style.transform = `translateX(${-dir * 120}px) rotate(${-dir * 3}deg)`;
+                    diceCard.style.opacity = '0';
+                    setTimeout(() => {
+                        diceCard.style.transition = ''; diceCard.style.transform = ''; diceCard.style.opacity = '';
+                        step(dir);
+                    }, 160);
+                }
+                diceCard.addEventListener('touchend', finish);
+                diceCard.addEventListener('touchcancel', finish);
+            })();
             diceModal.querySelector('.dice-close').addEventListener('click', closeDice);
             diceModal.querySelector('.dice-backdrop').addEventListener('click', closeDice);
 
@@ -4461,6 +4571,10 @@
                     return;
                 }
                 if (e.key === 'Escape') { closeDice(); }
+                else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                    e.preventDefault();
+                    step(e.key === 'ArrowRight' ? 1 : -1);
+                }
                 else if ((e.key === 'r' || e.key === 'R' || e.key === ' ') && !e.metaKey && !e.ctrlKey) {
                     if (e.key === ' ' && document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement !== diceAgain) return;
                     e.preventDefault();
