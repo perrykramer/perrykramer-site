@@ -1404,6 +1404,21 @@
             transition: border-color 0.3s, background 0.3s;
         }
 
+        /* Tall enough that the tab row can stay stuck at the top even on a short tab */
+        .tab-content.active {
+            min-height: 100vh;
+            animation: tab-fade 0.25s ease;
+        }
+
+        @keyframes tab-fade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tab-content.active { animation: none; }
+        }
+
         /* ---------- Roll the dice ---------- */
         .tabs { align-items: center; }
 
@@ -2647,9 +2662,10 @@
                 // Switching tabs from partway down the page: start the new tab at its top
                 const tabbedSection = document.querySelector('.tabbed-section');
                 if (!tabbedSection) return;
-                const tabsTop = tabbedSection.getBoundingClientRect().top + window.scrollY
-                    + parseFloat(getComputedStyle(tabbedSection).paddingTop);
-                if (window.scrollY > tabsTop) window.scrollTo({ top: tabsTop, behavior: 'auto' });
+                const tabsTop = Math.ceil(tabbedSection.getBoundingClientRect().top + window.scrollY
+                    + tabbedSection.clientTop + parseFloat(getComputedStyle(tabbedSection).paddingTop));
+                // 'instant' so the page's smooth scrolling doesn't glide up through the new tab; the tabs stay put
+                if (window.scrollY > tabsTop) window.scrollTo({ top: tabsTop, behavior: 'instant' });
             });
         });
 
