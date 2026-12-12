@@ -793,6 +793,65 @@
             transition: color 0.3s;
         }
 
+        /* Random tweet card: a paper card with one tweet; tap it to roll for another */
+        .tweet-card[hidden] { display: none; }
+
+        .tweet-roll {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            padding: 1.25rem 1.5rem 1.5rem;
+            margin-bottom: 0.9rem;
+            border: none;
+            border-radius: 4px;
+            background: #f3eee3;
+            color: #2a2622;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .tweet-roll:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .tweet-text {
+            font-size: 1.05rem;
+            line-height: 1.45;
+            white-space: pre-line;
+            display: -webkit-box;
+            -webkit-line-clamp: 6;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .tweet-text.deal { animation: dice-deal 0.45s cubic-bezier(.2,.8,.3,1); }
+
+        .tweet-roll .dice-icon {
+            position: absolute;
+            right: 0.7rem;
+            bottom: 0.6rem;
+            width: 24px;
+            height: 24px;
+            color: #2a2622;
+        }
+
+        .tweet-roll:hover .dice-icon { animation: dice-wobble 0.5s ease-in-out; }
+        .tweet-roll.is-rolling .dice-icon { animation: dice-tumble 0.55s cubic-bezier(.3,.7,.4,1); }
+
+        .tweet-meta a { color: inherit; text-decoration: none; }
+        .tweet-meta a:hover { color: var(--text-primary); text-decoration: underline; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tweet-text.deal, .tweet-roll .dice-icon { animation: none !important; }
+        }
+
         /* Adventures Collage Grid - Masonry Layout */
         .photo-collage {
             column-count: 4;
@@ -3125,6 +3184,82 @@
                 fetch('https://noembed.com/embed?url=' + encodeURIComponent(watch))
                     .then(r => r.json())
                     .then(d => { if (d && d.title) el.textContent = d.title; })
+                    .catch(() => {});
+            });
+        })();
+
+        // ---------- Random tweet card (Writing & Projects) ----------
+        // Paste a tweet's link and its text exactly as posted. Tapping the card rolls
+        // to another random one. If text is left empty, the page tries to fetch it
+        // (the same noembed service the video titles use) and skips the tweet if that fails.
+        // Original tweets only: no replies or retweets (Perry's rule).
+        const tweetHandle = 'perrykramer_';
+        const tweets = [
+            // { url: 'https://x.com/perrykramer_/status/1234567890', text: '', date: 'Dec 2026' },
+        ];
+
+        (function renderTweetCard() {
+            const grid = document.getElementById('workGrid');
+            if (!grid || !tweets.length) return;
+            const dice = document.querySelector('#diceBtn .dice-icon');
+            const card = document.createElement('div');
+            card.className = 'work-card tweet-card';
+            card.hidden = true;
+            card.innerHTML = `
+                <button class="tweet-roll" type="button" aria-label="Show another random tweet" title="Show me another one">
+                    <span class="tweet-text" aria-live="polite"></span>
+                    ${dice ? dice.outerHTML : ''}
+                </button>
+                <div class="work-meta tweet-meta"><a target="_blank" rel="noopener noreferrer"></a></div>`;
+            grid.appendChild(card);
+
+            const btn = card.querySelector('.tweet-roll');
+            const textEl = card.querySelector('.tweet-text');
+            const link = card.querySelector('.tweet-meta a');
+            const ready = [];
+            let bag = [], last = null;
+
+            function show(t, animate) {
+                textEl.textContent = t.text;
+                link.href = t.url;
+                link.textContent = '@' + tweetHandle + (t.date ? ' · ' + t.date : '');
+                if (animate) {
+                    textEl.classList.remove('deal');
+                    void textEl.offsetWidth;
+                    textEl.classList.add('deal');
+                    btn.classList.remove('is-rolling');
+                    void btn.offsetWidth;
+                    btn.classList.add('is-rolling');
+                    setTimeout(() => btn.classList.remove('is-rolling'), 600);
+                }
+                last = t;
+            }
+
+            // Shuffle-bag: every tweet shows once before any repeats, never twice in a row
+            function next() {
+                if (!bag.length) {
+                    bag = ready.slice().sort(() => Math.random() - 0.5);
+                    if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop());
+                }
+                return bag.pop();
+            }
+
+            function add(t) {
+                ready.push(t);
+                if (ready.length === 1) { card.hidden = false; show(next(), false); }
+            }
+
+            btn.addEventListener('click', () => { if (ready.length > 1) show(next(), true); });
+
+            tweets.forEach(t => {
+                if (!t.url) return;
+                if (t.text) return add(t);
+                fetch('https://noembed.com/embed?url=' + encodeURIComponent(t.url))
+                    .then(r => r.json())
+                    .then(d => {
+                        const p = d && d.html ? new DOMParser().parseFromString(d.html, 'text/html').querySelector('blockquote p') : null;
+                        if (p && p.textContent.trim()) add({ ...t, text: p.textContent.trim() });
+                    })
                     .catch(() => {});
             });
         })();
