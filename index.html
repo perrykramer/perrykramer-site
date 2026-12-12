@@ -4273,6 +4273,19 @@
                 }
                 // Listen from the start: Android sends motion without asking; iOS sends none until allowed
                 if (typeof DeviceMotionEvent !== 'undefined') listen();
+                // iOS remembers an "Allow" only for a while (it's forgotten when Safari restarts, and a
+                // new page load can need the request again), and it only sends motion to a page that
+                // has asked during a touch. So once someone has allowed it, re-ask on their first touch
+                // anywhere on the page. When the answer is still "Allow" iOS shows nothing.
+                if (needsAsk && saved() === 'granted') {
+                    const reask = () => {
+                        document.removeEventListener('touchend', reask, true);
+                        document.removeEventListener('click', reask, true);
+                        ask();
+                    };
+                    document.addEventListener('touchend', reask, true);
+                    document.addEventListener('click', reask, true);
+                }
                 return { ask };
             })();
 
