@@ -1499,6 +1499,9 @@
         }
 
         .dice-modal.active { display: flex; }
+        /* Quick repeat taps (Roll again, the die) shouldn't count as a double-tap zoom on iPhone.
+           Pinch zoom still works. */
+        .dice-modal, .dice-btn { touch-action: manipulation; }
 
         .dice-backdrop {
             position: fixed;
