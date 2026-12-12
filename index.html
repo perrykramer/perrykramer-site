@@ -1524,19 +1524,9 @@
         }
 
         .dice-card.deal { animation: dice-deal 0.45s cubic-bezier(.2,.8,.3,1); }
-        /* Stepping through the list one by one (swipe, or the arrow keys) */
-        .dice-card.from-right { animation: dice-from-right 0.28s cubic-bezier(.2,.8,.3,1); }
-        .dice-card.from-left { animation: dice-from-left 0.28s cubic-bezier(.2,.8,.3,1); }
+        /* Swipe sideways through the list; vertical drags still scroll a long card */
         .dice-card { touch-action: pan-y; }
-
-        @keyframes dice-from-right {
-            0% { opacity: 0; transform: translateX(40px); }
-            100% { opacity: 1; transform: none; }
-        }
-        @keyframes dice-from-left {
-            0% { opacity: 0; transform: translateX(-40px); }
-            100% { opacity: 1; transform: none; }
-        }
+        .dice-again:focus { outline: none; }
 
         @keyframes dice-deal {
             0% { opacity: 0; transform: translateY(18px) rotate(-3deg) scale(0.96); }
@@ -1788,7 +1778,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .dice-icon, .dice-card.deal, .dice-card.from-left, .dice-card.from-right { animation: none !important; }
+            .dice-icon, .dice-card.deal { animation: none !important; }
             .dice-btn { transition: none !important; }
         }
     </style>
@@ -3992,7 +3982,8 @@
             }
 
             function animateCard(cls) {
-                diceCard.classList.remove('deal', 'from-left', 'from-right');
+                finishSlide();
+                diceCard.classList.remove('deal');
                 void diceCard.offsetWidth; // restart the animation
                 diceCard.classList.add(cls);
             }
@@ -4018,16 +4009,73 @@
                 openCard(diceAgain);
             }
 
-            // One step left or right through the list, in the order it's laid out (wraps at the ends)
+            // One step left or right through the list, in the order it's laid out (wraps at the ends).
+            // Like the tabs, the card slides sideways and the next one slides in after it.
+            const SLIDE_MS = 260;
+            let ghost = null, slideTimer = 0, slideDone = null;
+
+            function neighbourOf(item, dir) {
+                const items = pool(currentTab);
+                if (items.length < 2) return null;
+                let i = items.indexOf(item);
+                if (i === -1) i = 0;
+                return items[(i + dir + items.length) % items.length];
+            }
+
+            function slideTo(el, x, ms) {
+                el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1)` : 'none';
+                el.style.transform = x ? `translateX(${x}px)` : '';
+            }
+
+            // Far enough to take a card from the middle of the screen fully off the edge
+            function slideWidth() {
+                return (window.innerWidth + diceCard.offsetWidth) / 2 + 24;
+            }
+
+            // A frozen copy of the card as it is now, laid exactly over it, to slide away
+            function makeGhost() {
+                const r = diceCard.getBoundingClientRect();
+                const g = diceCard.cloneNode(true);
+                g.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+                g.classList.remove('deal');
+                g.setAttribute('aria-hidden', 'true');
+                g.style.position = 'fixed';
+                g.style.left = r.left + 'px';
+                g.style.top = r.top + 'px';
+                g.style.width = r.width + 'px';
+                g.style.height = r.height + 'px';
+                g.style.margin = '0';
+                g.style.zIndex = '1';
+                g.style.pointerEvents = 'none';
+                diceModal.appendChild(g);
+                g.scrollTop = diceCard.scrollTop;
+                return g;
+            }
+
+            // Snap any slide in progress to its end
+            function finishSlide() {
+                clearTimeout(slideTimer);
+                const done = slideDone;
+                slideDone = null;
+                if (ghost) { ghost.remove(); ghost = null; }
+                if (done) done();
+                slideTo(diceCard, 0, 0);
+            }
+
             function step(dir) {
                 if (!currentTab) return;
-                const items = pool(currentTab);
-                if (items.length < 2) return;
-                let i = items.indexOf(currentItem);
-                if (i === -1) i = 0;
-                const item = items[(i + dir + items.length) % items.length];
+                finishSlide();
+                const item = neighbourOf(currentItem, dir);
+                if (!item) return;
+                diceCard.classList.remove('deal');
+                const W = slideWidth();
+                ghost = makeGhost();
                 render(currentTab, item, positionText(currentTab, item));
-                animateCard(dir > 0 ? 'from-right' : 'from-left');
+                slideTo(diceCard, dir * W, 0);
+                void diceCard.offsetWidth;
+                slideTo(ghost, -dir * W, SLIDE_MS);
+                slideTo(diceCard, 0, SLIDE_MS);
+                slideTimer = setTimeout(finishSlide, SLIDE_MS);
             }
 
             function spin(btn) {
@@ -4050,6 +4098,7 @@
             }
 
             function closeDice() {
+                finishSlide();
                 diceModal.classList.remove('active');
                 document.body.style.overflow = '';
                 diceBtn.focus({ preventScroll: true });
@@ -4501,52 +4550,82 @@
                 });
             });
 
-            // Swipe the card left or right to go to the next or previous one. The card follows
-            // your finger, then slides on (or springs back if it wasn't far enough).
+            // Swipe the card left or right to go to the next or previous one. Like the tabs, the
+            // card follows your finger with the next one right behind it, then slides on (or
+            // springs back if the swipe was short).
             (function swipeCard() {
                 let sx = 0, sy = 0, st = 0, dx = 0, mode = null, tracking = false;
+                let from = null, dir = 0, W = 0;
+                function setDir(d) {
+                    // Swap in the neighbour on the side you're dragging toward
+                    if (d === dir) return;
+                    if (ghost) { ghost.remove(); ghost = null; }
+                    if (dir) render(currentTab, from, positionText(currentTab, from));
+                    dir = d;
+                    const item = neighbourOf(from, dir);
+                    if (!item) { dir = 0; return; }
+                    ghost = makeGhost();
+                    render(currentTab, item, positionText(currentTab, item));
+                }
+                // Move and end are heard on the element the finger started on: drawing the next card
+                // can swap that element out (say, the photo), and a removed element's touch events
+                // still reach it but no longer bubble up to the card.
+                let target = null;
+                function listen(el) {
+                    if (target) {
+                        target.removeEventListener('touchmove', onMove);
+                        target.removeEventListener('touchend', finish);
+                        target.removeEventListener('touchcancel', finish);
+                    }
+                    target = el;
+                    if (!el) return;
+                    el.addEventListener('touchmove', onMove, { passive: false });
+                    el.addEventListener('touchend', finish);
+                    el.addEventListener('touchcancel', finish);
+                }
                 diceCard.addEventListener('touchstart', (e) => {
                     if (e.touches.length !== 1) { tracking = false; return; }
+                    listen(e.target);
+                    finishSlide();
                     sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
-                    dx = 0; mode = null; tracking = true;
+                    dx = 0; mode = null; dir = 0; from = currentItem; tracking = true;
                 }, { passive: true });
-                diceCard.addEventListener('touchmove', (e) => {
+                function onMove(e) {
                     if (!tracking) return;
                     const mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
                     if (!mode) {
                         if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-                        mode = Math.abs(mx) > Math.abs(my) * 1.3 ? 'swipe' : 'scroll';
+                        mode = Math.abs(mx) > Math.abs(my) * 1.3 && pool(currentTab).length > 1 ? 'swipe' : 'scroll';
+                        if (mode === 'swipe') { diceCard.classList.remove('deal'); W = slideWidth(); }
                     }
                     if (mode !== 'swipe') return;
                     e.preventDefault();
                     dx = mx;
-                    diceCard.classList.remove('deal', 'from-left', 'from-right');
-                    diceCard.style.transition = 'none';
-                    diceCard.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
-                    diceCard.style.opacity = String(Math.max(0.4, 1 - Math.abs(dx) / 600));
-                }, { passive: false });
+                    if (dx) setDir(dx < 0 ? 1 : -1);
+                    if (!ghost) return;
+                    slideTo(ghost, dx, 0);
+                    slideTo(diceCard, dir * W + dx, 0);
+                }
                 function finish() {
+                    listen(null);
                     if (!tracking) return;
                     tracking = false;
-                    if (mode !== 'swipe') return;
+                    if (mode !== 'swipe' || !ghost) return;
                     const speed = Math.abs(dx) / Math.max(1, Date.now() - st);
-                    const far = Math.abs(dx) > 70 || (speed > 0.4 && Math.abs(dx) > 30);
-                    diceCard.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
-                    if (!far) {
-                        diceCard.style.transform = ''; diceCard.style.opacity = '';
-                        setTimeout(() => { diceCard.style.transition = ''; }, 200);
-                        return;
+                    const far = Math.abs(dx) > window.innerWidth * 0.25 || (speed > 0.4 && Math.abs(dx) > 30);
+                    if (far) {
+                        slideTo(ghost, -dir * W, SLIDE_MS);
+                        slideTo(diceCard, 0, SLIDE_MS);
+                        slideTimer = setTimeout(finishSlide, SLIDE_MS);
+                    } else {
+                        // Not far enough: the card slides back, and stays on the one you started on
+                        const back = from;
+                        slideTo(ghost, 0, SLIDE_MS);
+                        slideTo(diceCard, dir * W, SLIDE_MS);
+                        slideDone = () => render(currentTab, back, positionText(currentTab, back));
+                        slideTimer = setTimeout(finishSlide, SLIDE_MS);
                     }
-                    const dir = dx < 0 ? 1 : -1;
-                    diceCard.style.transform = `translateX(${-dir * 120}px) rotate(${-dir * 3}deg)`;
-                    diceCard.style.opacity = '0';
-                    setTimeout(() => {
-                        diceCard.style.transition = ''; diceCard.style.transform = ''; diceCard.style.opacity = '';
-                        step(dir);
-                    }, 160);
                 }
-                diceCard.addEventListener('touchend', finish);
-                diceCard.addEventListener('touchcancel', finish);
             })();
             diceModal.querySelector('.dice-close').addEventListener('click', closeDice);
             diceModal.querySelector('.dice-backdrop').addEventListener('click', closeDice);
