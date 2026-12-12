@@ -1565,15 +1565,13 @@
             text-align: center;
         }
 
-        .dice-card.deal { animation: dice-deal 0.45s cubic-bezier(.2,.8,.3,1); }
+        /* The card just appears: no fade or toss when it opens or you roll */
         /* Swipe sideways through the list; vertical drags still scroll a long card */
         .dice-card { touch-action: pan-y; }
-        .dice-again:focus { outline: none; }
-
-        @keyframes dice-deal {
-            0% { opacity: 0; transform: translateY(18px) rotate(-3deg) scale(0.96); }
-            100% { opacity: 1; transform: none; }
-        }
+        /* No focus ring or tap flash on the card's buttons, the die, or the items you tap */
+        .dice-modal button, .dice-modal a, .dice-btn,
+        #mental-models .grid-item, #adventures .photo-item { -webkit-tap-highlight-color: transparent; }
+        .dice-modal button:focus, .dice-modal a:focus, .dice-card:focus, .dice-btn:focus { outline: none; }
 
         .dice-close {
             position: absolute;
@@ -1820,7 +1818,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .dice-icon, .dice-card.deal { animation: none !important; }
+            .dice-icon { animation: none !important; }
             .dice-btn { transition: none !important; }
         }
     </style>
@@ -3903,6 +3901,7 @@
             const rollableTabs = { 'bookshelf': true, 'mental-models': true, 'adventures': true, 'writing-and-projects': true, 'nyc-top-3s': true };
 
             const diceAgainLabel = document.getElementById('diceAgainLabel');
+            const touchOnly = window.matchMedia('(hover: none) and (pointer: coarse)');
             let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
             // What the card is showing, so a swipe or arrow key can step to its neighbour
             let currentTab = null, currentItem = null;
@@ -4034,7 +4033,8 @@
                 if (diceModal.classList.contains('active')) return;
                 diceModal.classList.add('active');
                 document.body.style.overflow = 'hidden';
-                focusEl.focus({ preventScroll: true });
+                // Keyboard users land on the button; touch screens get no focus (and no ring)
+                if (!touchOnly.matches) focusEl.focus({ preventScroll: true });
             }
 
             // Tapping one item opens the same card on that item. The button says "Roll dice"
@@ -4143,7 +4143,7 @@
                 finishSlide();
                 diceModal.classList.remove('active');
                 document.body.style.overflow = '';
-                diceBtn.focus({ preventScroll: true });
+                if (!touchOnly.matches) diceBtn.focus({ preventScroll: true });
             }
 
             // Only show the die on tabs it can roll
