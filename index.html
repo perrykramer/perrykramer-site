@@ -1662,6 +1662,12 @@
                 -webkit-tap-highlight-color: transparent;
             }
             .dice-btn:hover { background: #f3eee3; color: #1a1a1a; }
+            .dice-btn { transition: opacity 0.25s ease, transform 0.25s ease; }
+            .dice-btn.dice-away {
+                opacity: 0;
+                transform: translateY(16px) scale(0.9);
+                pointer-events: none;
+            }
             .dice-btn .dice-icon { width: 32px; height: 32px; }
             .dice-card { padding: 2rem 1.25rem 1.25rem; }
             .dice-visual .sketch-icon { width: 150px; height: 150px; }
@@ -1669,6 +1675,7 @@
 
         @media (prefers-reduced-motion: reduce) {
             .dice-icon, .dice-card.deal { animation: none !important; }
+            .dice-btn { transition: none !important; }
         }
     </style>
 </head>
@@ -3656,8 +3663,23 @@
                 else if (diceBtn.parentElement !== diceHome) diceHome.appendChild(diceBtn);
             }
             placeDice();
-            if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', placeDice);
-            else if (phoneQuery.addListener) phoneQuery.addListener(placeDice);
+
+            // On phones the floating die only belongs with the tabs: it slides in once the tab row
+            // reaches the top half of the screen and tucks away again when you scroll back up to the hero
+            const diceAnchor = document.querySelector('.tabs-anchor') || diceHome;
+            let diceTicking = false;
+            function syncDiceAway() {
+                diceTicking = false;
+                const inTabs = diceAnchor.getBoundingClientRect().top < window.innerHeight * 0.5;
+                diceBtn.classList.toggle('dice-away', phoneQuery.matches && !inTabs);
+            }
+            window.addEventListener('scroll', () => {
+                if (!diceTicking) { diceTicking = true; requestAnimationFrame(syncDiceAway); }
+            }, { passive: true });
+            window.addEventListener('resize', syncDiceAway);
+            syncDiceAway();
+            if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', () => { placeDice(); syncDiceAway(); });
+            else if (phoneQuery.addListener) phoneQuery.addListener(() => { placeDice(); syncDiceAway(); });
 
             diceBtn.addEventListener('click', () => roll(diceBtn));
             diceAgain.addEventListener('click', () => roll(diceAgain));
