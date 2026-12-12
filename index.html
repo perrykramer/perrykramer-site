@@ -4219,44 +4219,13 @@
                 let listening = false, asking = false, gotEvent = false, peaks = [], lastRoll = 0, lastPeak = 0;
                 const saved = () => { try { return localStorage.getItem(MOTION_KEY); } catch (err) { return null; } };
                 const save = (v) => { try { localStorage.setItem(MOTION_KEY, v); } catch (err) { /* private mode */ } };
-                // ?debug: an on-screen readout of what the phone is sending (temporary, for testing)
-                const dbg = /[?&]debug\b/.test(location.search) ? (() => {
-                    const box = document.createElement('div');
-                    box.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99999;background:rgba(0,0,0,.8);color:#0f0;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;white-space:pre;pointer-events:auto;max-width:92vw';
-                    const btn = document.createElement('button');
-                    btn.textContent = 'ask motion';
-                    btn.style.cssText = 'display:block;margin-top:4px;font:12px monospace;padding:4px 8px';
-                    const pre = document.createElement('div');
-                    box.append(pre, btn);
-                    document.body.appendChild(box);
-                    const d = { events: 0, empty: 0, mag: 0, max: 0, peaks: 0, rolls: 0, ask: '-', skipped: '-' };
-                    btn.addEventListener('click', () => {
-                        d.ask = 'calling...';
-                        if (!needsAsk) { d.ask = 'no requestPermission'; return; }
-                        DeviceMotionEvent.requestPermission().then((r) => { d.ask = r; if (r === 'granted') { save('granted'); listen(); } })
-                            .catch((err) => { d.ask = 'error: ' + err; });
-                    });
-                    setInterval(() => {
-                        pre.textContent = [
-                            'needsAsk ' + needsAsk + '  saved ' + saved() + '  shakes ' + localStorage.getItem('diceShakes'),
-                            'ask ' + d.ask + '  listening ' + listening,
-                            'events ' + d.events + '  empty ' + d.empty + '  skipped ' + d.skipped,
-                            '|a| now ' + d.mag.toFixed(1) + '  max ' + d.max.toFixed(1) + '  (need ' + HARD + ')',
-                            'peaks ' + d.peaks + '  rolls ' + d.rolls + '  die ' + (diceBtn.classList.contains('dice-away') ? 'away' : 'shown')
-                        ].join('\n');
-                        d.max *= 0.9;
-                    }, 200);
-                    return d;
-                })() : null;
                 function onMotion(e) {
                     // Some browsers send motion events with empty readings when access isn't allowed yet
                     const has = (v) => v && v.x != null;
-                    if (dbg) { dbg.events++; if (!has(e.acceleration) && !has(e.accelerationIncludingGravity)) dbg.empty++; }
                     if (!has(e.acceleration) && !has(e.accelerationIncludingGravity)) return;
                     gotEvent = true;
-                    if (!phoneQuery.matches || diceBtn.hidden || diceBtn.classList.contains('dice-away')) { if (dbg) dbg.skipped = 'die hidden'; return; }
-                    if (document.getElementById('dice-modal').classList.contains('active')) { if (dbg) dbg.skipped = 'card open'; return; }
-                    if (dbg) dbg.skipped = '-';
+                    if (!phoneQuery.matches || diceBtn.hidden || diceBtn.classList.contains('dice-away')) return;
+                    if (document.getElementById('dice-modal').classList.contains('active')) return;
                     const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
                     // Feed the die's physics. Device axes: x right, y up; on screen y points down.
                     if (a) {
@@ -4272,15 +4241,12 @@
                         mag = Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81);
                     } else return;
                     const now = performance.now();
-                    if (dbg) { dbg.mag = mag; dbg.max = Math.max(dbg.max, mag); }
                     if (mag < HARD || now - lastPeak < 90) return; // one peak per jolt
-                    if (dbg) dbg.peaks++;
                     lastPeak = now;
                     peaks = peaks.filter((t) => now - t < WINDOW);
                     peaks.push(now);
                     if (peaks.length >= PEAKS && now - lastRoll > COOLDOWN && !diceFace.busy()) {
                         lastRoll = now; peaks = [];
-                        if (dbg) dbg.rolls++;
                         diceFace.roll();
                     }
                 }
@@ -4297,13 +4263,11 @@
                     const state = saved();
                     if (state === 'denied') return;
                     asking = true;
-                    if (dbg) dbg.ask = 'auto calling...';
                     DeviceMotionEvent.requestPermission().then((r) => {
                         asking = false;
-                        if (dbg) dbg.ask = 'auto ' + r;
                         save(r === 'granted' ? 'granted' : 'denied');
                         if (r === 'granted') listen();
-                    }).catch((err) => { asking = false; if (dbg) dbg.ask = 'auto error: ' + err; });
+                    }).catch(() => { asking = false; });
                 }
                 // Listen from the start: Android sends motion without asking; iOS sends none until allowed
                 if (typeof DeviceMotionEvent !== 'undefined') listen();
