@@ -1677,8 +1677,6 @@
 
         .dice-actions { display: flex; align-items: center; justify-content: center; position: relative; }
 
-        .dice-count { font-size: 0.75rem; color: #8a8276; }
-        .dice-count:empty { display: none; }
 
         .dice-hint {
             /* sits beside the button without pushing it off center */
@@ -1755,7 +1753,6 @@
         [data-theme="dark"] .dice-close:hover { color: #f3eee3; }
         [data-theme="dark"] .dice-more { color: #f3eee3; border-bottom-color: #e0604a; }
         [data-theme="dark"] .dice-footer { border-top-color: rgba(240, 240, 240, 0.12); }
-        [data-theme="dark"] .dice-count { color: #8a8276; }
         [data-theme="dark"] .dice-hint { color: #a89f91; }
         [data-theme="dark"] .dice-hint kbd { color: #f3eee3; background: #2a2622; border-color: #e8e2d6; }
         [data-theme="dark"] .dice-again { background: #f3eee3; color: #141210; }
@@ -2588,7 +2585,6 @@
             <button class="dice-more" id="diceMore" type="button" hidden>Read my notes</button>
             <a class="dice-more" id="diceLink" target="_blank" rel="noopener noreferrer" hidden></a>
             <div class="dice-footer">
-                <span class="dice-count" id="diceCount"></span>
                 <div class="dice-actions">
                     <button class="dice-again" id="diceAgain" type="button"><svg class="dice-icon" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-9 20 20)"><path d="M10.5 7.2 C16 6.4 24.5 6.6 30.6 7.4 C32.6 7.7 33.2 9 33.3 11 C33.7 17 33.6 24 33 29.6 C32.8 31.8 31.6 32.8 29.4 32.9 C23.4 33.4 16.6 33.3 10.8 32.8 C8.6 32.6 7.4 31.5 7.2 29.3 C6.7 23.3 6.8 16.6 7.4 10.6 C7.6 8.6 8.6 7.5 10.5 7.2 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13.6" cy="13.6" r="2.3" fill="currentColor"/><circle cx="26.6" cy="13.4" r="2.3" fill="currentColor"/><circle cx="20.1" cy="20.2" r="2.3" fill="currentColor"/><circle cx="13.4" cy="26.6" r="2.3" fill="currentColor"/><circle cx="26.4" cy="26.5" r="2.3" fill="currentColor"/></g></svg><span id="diceAgainLabel">Roll dice again</span></button>
                     <span class="dice-hint" aria-hidden="true">or press <kbd>R</kbd></span>
@@ -2733,7 +2729,6 @@
 
             // Store book data and add click handler
             item.dataset.bookIndex = index;
-            item.addEventListener('click', () => openBookModal(index));
 
             bookGrid.appendChild(item);
         });
@@ -3895,7 +3890,6 @@
             const diceTitle = document.getElementById('diceTitle');
             const diceSub = document.getElementById('diceSub');
             const diceMore = document.getElementById('diceMore');
-            const diceCount = document.getElementById('diceCount');
             const diceAgain = document.getElementById('diceAgain');
             const diceExtra = document.getElementById('diceExtra');
             const diceLink = document.getElementById('diceLink');
@@ -3943,7 +3937,7 @@
                 return last;
             }
 
-            function render(tabId, item, countText) {
+            function render(tabId, item) {
                 currentTab = tabId;
                 currentItem = item;
                 diceVisual.innerHTML = '';
@@ -4019,7 +4013,6 @@
                     diceSub.textContent = '';
                 }
 
-                diceCount.textContent = countText;
                 diceCard.scrollTop = 0;
             }
 
@@ -4040,13 +4033,9 @@
 
             // Tapping one item opens the same card on that item. The button says "Roll dice"
             // until you roll, then "Roll dice again".
-            function positionText(tabId, item) {
-                const items = pool(tabId);
-                return items.length > 1 ? `${items.indexOf(item) + 1} of ${items.length}` : '';
-            }
 
             function openItem(tabId, item) {
-                render(tabId, item, positionText(tabId, item));
+                render(tabId, item);
                 diceAgainLabel.textContent = 'Roll dice';
                 animateCard('deal');
                 openCard(diceAgain);
@@ -4113,7 +4102,7 @@
                 diceCard.classList.remove('deal');
                 const W = slideWidth();
                 ghost = makeGhost();
-                render(currentTab, item, positionText(currentTab, item));
+                render(currentTab, item);
                 slideTo(diceCard, dir * W, 0);
                 void diceCard.offsetWidth;
                 slideTo(ghost, -dir * W, SLIDE_MS);
@@ -4134,7 +4123,7 @@
                 const item = next(tabId);
                 if (!item) return;
                 spin(fromBtn);
-                render(tabId, item, poolSize > 1 ? `${seen} of ${poolSize}` : '');
+                render(tabId, item);
                 diceAgainLabel.textContent = 'Roll dice again';
                 animateCard('deal');
                 openCard(diceAgain);
@@ -4620,8 +4609,8 @@
             });
             diceAgain.addEventListener('click', () => roll(diceAgain));
 
-            // Tap a mental model or a photo to open it on the card
-            [['mental-models', '.grid-item'], ['adventures', '.photo-item']].forEach(([tabId, sel]) => {
+            // Tap a book, mental model or photo to open it on the card
+            [['bookshelf', '.grid-item'], ['mental-models', '.grid-item'], ['adventures', '.photo-item']].forEach(([tabId, sel]) => {
                 const tab = document.getElementById(tabId);
                 if (!tab) return;
                 tab.addEventListener('click', (e) => {
@@ -4640,12 +4629,12 @@
                     // Swap in the neighbour on the side you're dragging toward
                     if (d === dir) return;
                     if (ghost) { ghost.remove(); ghost = null; }
-                    if (dir) render(currentTab, from, positionText(currentTab, from));
+                    if (dir) render(currentTab, from);
                     dir = d;
                     const item = neighbourOf(from, dir);
                     if (!item) { dir = 0; return; }
                     ghost = makeGhost();
-                    render(currentTab, item, positionText(currentTab, item));
+                    render(currentTab, item);
                 }
                 // Move and end are heard on the element the finger started on: drawing the next card
                 // can swap that element out (say, the photo), and a removed element's touch events
@@ -4702,7 +4691,7 @@
                         const back = from;
                         slideTo(ghost, 0, SLIDE_MS);
                         slideTo(diceCard, dir * W, SLIDE_MS);
-                        slideDone = () => render(currentTab, back, positionText(currentTab, back));
+                        slideDone = () => render(currentTab, back);
                         slideTimer = setTimeout(finishSlide, SLIDE_MS);
                     }
                 }
