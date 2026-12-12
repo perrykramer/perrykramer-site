@@ -4403,8 +4403,6 @@
                 function ask() {
                     // Already getting motion (Android, or allowed earlier): nothing to ask
                     if (gotEvent || asking || !needsAsk) return;
-                    const state = saved();
-                    if (state === 'denied') return;
                     asking = true;
                     DeviceMotionEvent.requestPermission().then((r) => {
                         asking = false;
@@ -4432,11 +4430,16 @@
                 tip.textContent = 'tap me to shake!';
                 tip.hidden = true;
                 document.body.appendChild(tip);
-                function hideTip() { tip.hidden = true; }
-                function showTip() {
-                    if (!needsAsk || gotEvent || saved() === 'denied' || !phoneQuery.matches) return;
-                    if (diceBtn.hidden || diceBtn.classList.contains('dice-away')) return;
-                    if (document.getElementById('dice-modal').classList.contains('active')) return;
+                // It stays up until it's tapped (allowed or not), following the die around: it only
+                // steps aside while the die is being dragged, the dice card is open, or the die is
+                // off screen. Not allowed? It comes back the next time the die is shaken.
+                const modal = document.getElementById('dice-modal');
+                let wanted = false;
+                function place() {
+                    const off = !wanted || gotEvent || !phoneQuery.matches || diceBtn.hidden ||
+                        diceBtn.classList.contains('dice-away') || diceBtn.classList.contains('dice-lifted') ||
+                        diceBtn.classList.contains('dice-snapping') || modal.classList.contains('active');
+                    if (off) { tip.hidden = true; return; }
                     const r = diceBtn.getBoundingClientRect();
                     const onRight = r.left + r.width / 2 > window.innerWidth / 2;
                     tip.classList.toggle('tip-left', onRight);
@@ -4446,14 +4449,15 @@
                     tip.style.right = onRight ? (window.innerWidth - r.left + 12) + 'px' : '';
                     tip.hidden = false;
                 }
+                function hideTip() { wanted = false; place(); }
                 tip.addEventListener('click', () => { hideTip(); ask(); });
-                document.addEventListener('dicelanded', showTip);
-                diceBtn.addEventListener('touchstart', hideTip, { passive: true });
-                diceBtn.addEventListener('click', hideTip);
-                new MutationObserver(() => {
-                    if (diceBtn.hidden || diceBtn.classList.contains('dice-away')) hideTip();
-                }).observe(diceBtn, { attributes: true, attributeFilter: ['class', 'hidden'] });
-                window.addEventListener('resize', hideTip);
+                document.addEventListener('dicelanded', () => { if (needsAsk && !gotEvent) { wanted = true; place(); } });
+                const watch = new MutationObserver(place);
+                watch.observe(diceBtn, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+                watch.observe(modal, { attributes: true, attributeFilter: ['class'] });
+                diceBtn.addEventListener('transitionend', place); // the die slides back in from the hero
+                window.addEventListener('resize', place);
+                phoneQuery.addEventListener('change', place);
                 window.addEventListener('devicemotion', function once(e) {
                     if (!e.acceleration && !e.accelerationIncludingGravity) return;
                     if (gotEvent) { hideTip(); window.removeEventListener('devicemotion', once); }
