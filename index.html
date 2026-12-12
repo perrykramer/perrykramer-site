@@ -4085,6 +4085,59 @@
                 return { roll, busy: () => rolling, get: () => face };
             })();
 
+            // Shake the phone itself to roll the die (when it's on screen). iOS needs permission, which
+            // can only be asked from a touch: we ask once, the first time someone drags the die around
+            // (they're already playing with it), using iOS's own prompt. Android needs no permission.
+            const motionDice = (() => {
+                const MOTION_KEY = 'diceMotion', HARD = 14, PEAKS = 3, WINDOW = 900, COOLDOWN = 1200;
+                const needsAsk = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+                let listening = false, asking = false, gotEvent = false, peaks = [], lastRoll = 0, lastPeak = 0;
+                const saved = () => { try { return localStorage.getItem(MOTION_KEY); } catch (err) { return null; } };
+                const save = (v) => { try { localStorage.setItem(MOTION_KEY, v); } catch (err) { /* private mode */ } };
+                function onMotion(e) {
+                    gotEvent = true;
+                    if (!phoneQuery.matches || diceBtn.hidden || diceBtn.classList.contains('dice-away')) return;
+                    if (document.getElementById('dice-modal').classList.contains('active')) return;
+                    const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
+                    let mag;
+                    if (a) mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+                    else if (e.accelerationIncludingGravity) {
+                        const g = e.accelerationIncludingGravity;
+                        mag = Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81);
+                    } else return;
+                    const now = performance.now();
+                    if (mag < HARD || now - lastPeak < 90) return; // one peak per jolt
+                    lastPeak = now;
+                    peaks = peaks.filter((t) => now - t < WINDOW);
+                    peaks.push(now);
+                    if (peaks.length >= PEAKS && now - lastRoll > COOLDOWN && !diceFace.busy()) {
+                        lastRoll = now; peaks = [];
+                        diceFace.roll();
+                    }
+                }
+                function listen() {
+                    if (listening) return;
+                    listening = true;
+                    window.addEventListener('devicemotion', onMotion);
+                }
+                // Call from inside a touch handler
+                function ask(firstTime) {
+                    // Already getting motion (Android, or allowed earlier): nothing to ask
+                    if (gotEvent || asking || !needsAsk) return;
+                    const state = saved();
+                    if (state === 'denied') return;
+                    if (state !== 'granted' && !firstTime) return; // first ask only after a drag
+                    asking = true;
+                    DeviceMotionEvent.requestPermission().then((r) => {
+                        asking = false;
+                        save(r === 'granted' ? 'granted' : 'denied');
+                    }).catch(() => { asking = false; });
+                }
+                // Listen from the start: Android sends motion without asking; iOS sends none until allowed
+                if (typeof DeviceMotionEvent !== 'undefined') listen();
+                return { ask };
+            })();
+
             const dragDice = (() => {
                 const HOLD_MS = 150, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
                 const tabRow = document.querySelector('.tabs');
@@ -4190,7 +4243,10 @@
                         ignoreClickUntil = Date.now() + 500;
                         state = null;
                         drop();
+                        motionDice.ask(true);
                     } else state = null;
+                    // Once allowed, iOS still wants the request repeated from a touch on later visits
+                    motionDice.ask(false);
                     touchId = null;
                 }
 
