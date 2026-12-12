@@ -1519,6 +1519,8 @@
 
         .dice-close:hover { color: #141210; }
 
+        .dice-kicker[hidden] { display: none; }
+
         .dice-kicker {
             font-size: 0.7rem;
             letter-spacing: 0.14em;
@@ -3526,7 +3528,7 @@
             const diceMore = document.getElementById('diceMore');
             const diceCount = document.getElementById('diceCount');
             const diceAgain = document.getElementById('diceAgain');
-            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': 'From my adventures' };
+            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': '' };
 
             let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
 
@@ -3568,6 +3570,7 @@
 
             function render(tabId, item) {
                 diceKicker.textContent = rollableTabs[tabId];
+                diceKicker.hidden = !rollableTabs[tabId];
                 diceVisual.innerHTML = '';
                 diceMore.hidden = true;
                 currentBook = null;
@@ -3617,7 +3620,7 @@
 
             function roll(fromBtn) {
                 const tabId = activeTabId();
-                if (!rollableTabs[tabId]) return;
+                if (!(tabId in rollableTabs)) return;
                 const item = next(tabId);
                 if (!item) return;
                 spin(fromBtn);
@@ -3637,7 +3640,7 @@
 
             // Only show the die on tabs it can roll
             function syncButton() {
-                diceBtn.hidden = !rollableTabs[activeTabId()];
+                diceBtn.hidden = !(activeTabId() in rollableTabs);
             }
             // Re-check whenever the active tab changes, however it changed (clicks, links, back/forward)
             const tabWatcher = new MutationObserver(syncButton);
