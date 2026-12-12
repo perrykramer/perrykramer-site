@@ -1471,6 +1471,28 @@
 
         .is-rolling .dice-icon { animation: dice-tumble 0.55s cubic-bezier(.3,.7,.4,1); }
 
+        /* Easter egg: shake the picked-up die and it rattles around its bubble, then lands */
+        /* Touches must land on the button itself: the pips get redrawn mid-shake, and a touch whose
+           target is removed from the page stops reaching the button's touchmove/touchend */
+        .dice-btn .dice-icon { pointer-events: none; }
+        .dice-btn.dice-shaking .dice-icon { animation: dice-rattle 0.7s linear; }
+        .dice-btn.dice-landed .dice-icon { animation: dice-land 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+        @keyframes dice-rattle {
+            0% { transform: translate(0, 0) rotate(0); }
+            12% { transform: translate(-7px, 4px) rotate(-70deg); }
+            25% { transform: translate(6px, -6px) rotate(-170deg); }
+            38% { transform: translate(-5px, -5px) rotate(-260deg); }
+            50% { transform: translate(7px, 5px) rotate(-380deg); }
+            62% { transform: translate(-6px, 6px) rotate(-470deg); }
+            75% { transform: translate(5px, -4px) rotate(-560deg); }
+            88% { transform: translate(-3px, 2px) rotate(-680deg); }
+            100% { transform: translate(0, 0) rotate(-720deg); }
+        }
+        @keyframes dice-land {
+            0% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+
         @keyframes dice-wobble {
             0%, 100% { transform: rotate(0); }
             30% { transform: rotate(-14deg); }
@@ -4009,6 +4031,60 @@
             // Phones: hold the die for a moment to pick it up, drag it anywhere, and on release it
             // glides to the nearest screen edge (like iPhone AssistiveTouch). The spot is remembered,
             // so the die comes back there after hiding on the hero, and on the next visit.
+            // The floating die's face. It starts on 5 (the original icon); shaking it rolls a new face,
+            // which is remembered like its position.
+            const diceFace = (() => {
+                const FACE_KEY = 'diceFace';
+                const P = { tl: [13.6, 13.6], tr: [26.6, 13.4], ml: [13.5, 20.1], c: [20.1, 20.2], mr: [26.5, 20.0], bl: [13.4, 26.6], br: [26.4, 26.5] };
+                // Each face keeps one red pip, like the original 5's red centre
+                const FACES = {
+                    1: [['c', 1]],
+                    2: [['tr', 1], ['bl', 0]],
+                    3: [['tl', 0], ['c', 1], ['br', 0]],
+                    4: [['tl', 0], ['tr', 1], ['bl', 0], ['br', 0]],
+                    5: [['tl', 0], ['tr', 0], ['c', 1], ['bl', 0], ['br', 0]],
+                    6: [['tl', 0], ['tr', 1], ['ml', 0], ['mr', 0], ['bl', 0], ['br', 0]]
+                };
+                const group = diceBtn.querySelector('.dice-icon g');
+                let face = 5, rolling = false;
+                try { const saved = parseInt(localStorage.getItem(FACE_KEY), 10); if (saved >= 1 && saved <= 6) face = saved; } catch (err) { /* private mode */ }
+                function draw(n) {
+                    if (!group) return;
+                    group.querySelectorAll('circle').forEach((c) => c.remove());
+                    FACES[n].forEach(([k, accent]) => {
+                        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        c.setAttribute('cx', P[k][0]); c.setAttribute('cy', P[k][1]);
+                        c.setAttribute('r', accent ? (n === 1 ? 3.2 : 2.7) : 2.3);
+                        if (accent) c.setAttribute('class', 'pip-accent'); else c.setAttribute('fill', 'currentColor');
+                        group.appendChild(c);
+                    });
+                }
+                function roll() {
+                    rolling = true;
+                    diceBtn.classList.remove('dice-landed');
+                    diceBtn.classList.add('dice-shaking');
+                    let shown = face;
+                    const flicker = setInterval(() => {
+                        let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === shown);
+                        shown = n; draw(n);
+                    }, 90);
+                    setTimeout(() => {
+                        clearInterval(flicker);
+                        // Land on a random face; a different one from before, so the roll always shows
+                        let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === face);
+                        face = n; draw(face);
+                        try { localStorage.setItem(FACE_KEY, String(face)); } catch (err) { /* private mode */ }
+                        diceBtn.classList.remove('dice-shaking');
+                        void diceBtn.offsetWidth;
+                        diceBtn.classList.add('dice-landed');
+                        if (navigator.vibrate) navigator.vibrate(15);
+                        setTimeout(() => { diceBtn.classList.remove('dice-landed'); rolling = false; }, 320);
+                    }, 700);
+                }
+                if (face !== 5) draw(face);
+                return { roll, busy: () => rolling, get: () => face };
+            })();
+
             const dragDice = (() => {
                 const HOLD_MS = 150, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
                 const tabRow = document.querySelector('.tabs');
@@ -4058,9 +4134,30 @@
                 }
 
                 let state = null; // null | 'pending' | 'dragging'
+                // Shake detection: count sharp back-and-forth strokes while the die is held.
+                // Four reversals of 30px+ strokes inside 0.8s is well past any ordinary drag.
+                const STROKE = 30, SHAKES = 4, SHAKE_WINDOW = 800;
+                let shake = null;
+                function resetShake(x, y) { shake = { x, y, dirX: 0, dirY: 0, runX: 0, runY: 0, flips: [] }; }
+                function trackShake(x, y) {
+                    if (!shake) { resetShake(x, y); return; }
+                    const now = performance.now();
+                    const step = (d, axis) => {
+                        if (!d) return;
+                        const dir = Math.sign(d), dk = 'dir' + axis, rk = 'run' + axis;
+                        if (dir === shake[dk]) { shake[rk] += Math.abs(d); return; }
+                        if (shake[rk] >= STROKE) shake.flips.push(now);
+                        shake[dk] = dir; shake[rk] = Math.abs(d);
+                    };
+                    step(x - shake.x, 'X'); step(y - shake.y, 'Y');
+                    shake.x = x; shake.y = y;
+                    shake.flips = shake.flips.filter((t) => now - t < SHAKE_WINDOW);
+                    if (shake.flips.length >= SHAKES && !diceFace.busy()) { diceFace.roll(); resetShake(x, y); }
+                }
+
                 let moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
                 function pickUp() {
-                    state = 'dragging'; moved = false;
+                    state = 'dragging'; moved = false; resetShake(startX, startY);
                     const r = diceBtn.getBoundingClientRect();
                     // Measure without the lift's scale so the die doesn't jump under the finger
                     const size = diceBtn.offsetWidth, left = r.left + (r.width - size) / 2, top = r.top + (r.height - size) / 2;
@@ -4117,6 +4214,7 @@
                     }
                     if (!moved && Math.hypot(t.clientX - startX, t.clientY - startY) < 4) return;
                     moved = true;
+                    trackShake(t.clientX, t.clientY);
                     const b = bounds();
                     setXY(clamp(t.clientX - grabDX, M / 2, b.maxX + M / 2), clamp(t.clientY - grabDY, M / 2, window.innerHeight - b.size - M / 2));
                 }, { passive: false });
