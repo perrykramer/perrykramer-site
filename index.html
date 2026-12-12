@@ -4060,8 +4060,9 @@
                 };
                 // The face shows on the floating die and on the dice card's Roll again button
                 const groups = [diceBtn, document.getElementById('diceAgain')].map((b) => b && b.querySelector('.dice-icon g')).filter(Boolean);
-                let face = 5, rolledOnce = false;
-                try { rolledOnce = localStorage.getItem('diceShaken') === '1'; } catch (err) { /* private mode */ }
+                // How many shake-rolls this visitor has seen land (the motion prompt waits for the third)
+                let face = 5, rolls = 0;
+                try { rolls = parseInt(localStorage.getItem('diceShakes'), 10) || 0; } catch (err) { /* private mode */ }
                 try { const saved = parseInt(localStorage.getItem(FACE_KEY), 10); if (saved >= 1 && saved <= 6) face = saved; } catch (err) { /* private mode */ }
                 // Mid-tumble faces only flash on the floating die; the settled face goes on both
                 function draw(n, everywhere) {
@@ -4164,8 +4165,8 @@
                     // It has stopped: settle square on whatever face is showing
                     armed = false;
                     face = shown; draw(face, true);
-                    try { localStorage.setItem(FACE_KEY, String(face)); localStorage.setItem('diceShaken', '1'); } catch (err) { /* private mode */ }
-                    rolledOnce = true;
+                    try { localStorage.setItem(FACE_KEY, String(face)); localStorage.setItem('diceShakes', String(rolls + 1)); } catch (err) { /* private mode */ }
+                    rolls++;
                     sleep();
                     if (navigator.vibrate) navigator.vibrate(15);
                 }
@@ -4208,7 +4209,7 @@
                 function release() { /* letting go just stops the forcing; physics carries on */ }
 
                 if (face !== 5) draw(face, true);
-                return { hasRolled: () => rolledOnce, arm, release, roll, track, hold, jolt, busy: () => armed, armed: () => armed };
+                return { rolls: () => rolls, arm, release, roll, track, hold, jolt, busy: () => armed, armed: () => armed };
             })();
 
             // Shake the phone itself to roll the die (when it's on screen). iOS needs permission, which
@@ -4386,9 +4387,9 @@
                         drop();
                     } else state = null;
                     // iOS only lets a site ask for motion from inside a touch, and not from a timer.
-                    // Nobody is asked on a tap, a plain drag or their first shake: only when they
-                    // let go of a second shake (they've seen it roll once). Later visits repeat the
-                    // request the same way, silently once allowed.
+                    // Nobody is asked on a tap or a plain drag. The first shake is a surprise, the
+                    // second is for fun; the prompt comes when they let go of a third shake. Later
+                    // visits repeat the request the same way, silently once allowed.
                     if (askOnRelease && rolling) motionDice.ask();
                     askOnRelease = false;
                     touchId = null;
@@ -4398,7 +4399,7 @@
                     if (!phoneQuery.matches || e.touches.length !== 1) return;
                     const t = e.changedTouches[0];
                     touchId = t.identifier; startX = t.clientX; startY = t.clientY;
-                    askOnRelease = diceFace.hasRolled() && !diceFace.busy();
+                    askOnRelease = diceFace.rolls() >= 2 && !diceFace.busy();
                     state = 'pending';
                     clearTimeout(holdTimer);
                     holdTimer = setTimeout(() => { if (state === 'pending') pickUp(); }, HOLD_MS);
