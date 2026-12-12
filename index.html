@@ -857,8 +857,8 @@
             --nyc-rule: rgba(20, 18, 16, 0.25);
             --nyc-rule-soft: rgba(20, 18, 16, 0.12);
             border-top: 2px solid var(--nyc-ink);
-            /* Scroll position is managed in toggleNycRow; keep browser scroll anchoring
-               (Chrome, and newer Safari too) out of it. */
+            /* Scroll position is managed in toggleNycRow; keep Chrome's anchoring out of it
+               so every browser behaves like Safari, which has none. */
             overflow-anchor: none;
         }
         [data-theme="dark"] .nyc-index {
@@ -1405,11 +1405,6 @@
         }
 
         .tabs-anchor { height: 0; }
-
-        /* Safari's scroll anchoring (like Chrome's) shifts the page when one tab's content is
-           swapped for another, which threw tab switches off by hundreds of pixels on iPhone.
-           Tab switches set the scroll position themselves, so keep anchoring out of this section. */
-        .tabbed-section { overflow-anchor: none; }
 
         /* Tall enough that the tab row can stay stuck at the top even on a short tab */
         .tab-content.active {
@@ -2626,9 +2621,11 @@
             const tabButton = document.querySelector(`.tab[data-tab="${tabId}"]`);
             const tabContent = document.getElementById(tabId);
             if (!tabButton || !tabContent) return;
-            tabs.forEach(t => t.classList.remove('active'));
-            tabContents.forEach(tc => tc.classList.remove('active'));
-            tabButton.classList.add('active');
+            tabs.forEach(t => t.classList.toggle('active', t === tabButton));
+            // Swap the content in one pass. Hiding every tab first and then measuring the tab row
+            // (below) made the page briefly end just under the tabs, and iOS Safari pulled the
+            // scroll position up to fit that short page before the new tab appeared.
+            tabContents.forEach(tc => tc.classList.toggle('active', tc === tabContent));
             const tabRow = tabButton.parentElement;
             if (tabRow && tabRow.scrollWidth > tabRow.clientWidth) {
                 const left = tabButton.offsetLeft - tabRow.offsetLeft;
@@ -2636,7 +2633,6 @@
                     tabRow.scrollLeft = Math.max(0, left - 16);
                 }
             }
-            tabContent.classList.add('active');
             document.title = SECTIONS[tabId] ? `${SECTIONS[tabId]} · ${SITE_TITLE}` : SITE_TITLE;
             // Lets other features (like Roll the dice) react to any tab change, including back/forward
             document.dispatchEvent(new CustomEvent('tabchange', { detail: { tab: tabId } }));
