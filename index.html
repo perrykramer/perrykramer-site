@@ -1406,6 +1406,23 @@
 
         .tabs-anchor { height: 0; }
 
+        /* Phones: the active-tab underline is one sliding bar, so it can follow a swipe between tabs */
+        .tab-indicator { display: none; }
+        @media (max-width: 768px) {
+            .tabs.has-indicator .tab.active { border-bottom-color: transparent; }
+            .tab-indicator {
+                display: block;
+                position: absolute;
+                left: 0;
+                bottom: 0;
+                width: 1px;
+                height: 2px;
+                background: var(--text-primary);
+                transform-origin: 0 0;
+                pointer-events: none;
+            }
+        }
+
         /* Swiping between tabs lays the next tab beside the current one; clip it so the page never
            scrolls sideways (clip, not hidden, so the sticky tab row keeps working) */
         .tabbed-section { overflow-x: clip; position: relative; }
@@ -2717,7 +2734,42 @@
             const GAP = 24;           // space between the two pages while dragging
             const MS = 260;
             let start = null, dx = 0, mode = null, busy = false;
-            let current = null, peek = null, peekDir = 0, width = 0;
+            let current = null, peek = null, peekDir = 0, width = 0, pendingX = null, frame = 0;
+
+            // Apply the finger's latest position once per frame (touch events can outpace the screen)
+            function render() {
+                frame = 0;
+                if (pendingX === null || !current) return;
+                const mx = pendingX, dir = mx < 0 ? 1 : -1;
+                showPeek(dir);
+                dx = peek ? mx : mx * 0.25;   // rubber-band at the first and last tab
+                move(current, dx, 0);
+                const i = activeIndex();
+                if (peek) {
+                    move(peek, dx + dir * width, 0);
+                    placeIndicator(tabList[i], tabList[i + dir], Math.min(1, Math.abs(dx) / width), 0);
+                }
+            }
+
+            // One sliding underline for the active tab (phones), so it can track a swipe
+            const indicator = document.createElement('div');
+            indicator.className = 'tab-indicator';
+            indicator.setAttribute('aria-hidden', 'true');
+            tabRow.appendChild(indicator);
+            tabRow.classList.add('has-indicator');
+            function placeIndicator(fromTab, toTab, p, ms) {
+                if (!fromTab) return;
+                const to = toTab || fromTab;
+                const left = fromTab.offsetLeft + (to.offsetLeft - fromTab.offsetLeft) * p;
+                const w = fromTab.offsetWidth + (to.offsetWidth - fromTab.offsetWidth) * p;
+                indicator.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1)` : 'none';
+                indicator.style.transform = `translateX(${left}px) scaleX(${w})`;
+            }
+            const syncIndicator = (ms) => placeIndicator(tabList[activeIndex()], null, 0, ms);
+            document.addEventListener('tabchange', () => { if (!busy) syncIndicator(MS); });
+            window.addEventListener('resize', () => syncIndicator(0));
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncIndicator(0));
+            syncIndicator(0);
 
             function contentFor(tab) { return tab ? document.getElementById(tab.dataset.tab) : null; }
             function activeIndex() { return tabList.findIndex(t => t.classList.contains('active')); }
@@ -2727,7 +2779,7 @@
             }
             function reset(el) {
                 if (!el) return;
-                ['transition', 'transform', 'position', 'top', 'left', 'width', 'display', 'pointerEvents'].forEach(k => el.style[k] = '');
+                ['transition', 'transform', 'position', 'top', 'left', 'width', 'display', 'pointerEvents', 'willChange'].forEach(k => el.style[k] = '');
             }
 
             // Lay the neighbouring tab beside the current one, with its top just under the tab
@@ -2750,6 +2802,7 @@
                 el.style.pointerEvents = 'none';
                 el.style.animation = 'none';
                 el.style.display = 'block';
+                el.style.willChange = 'transform';
                 peek = el;
             }
 
@@ -2761,7 +2814,7 @@
                 current = section.querySelector('.tab-content.active');
                 if (!current) { start = null; return; }
                 start = { x: t.clientX, y: t.clientY, time: Date.now() };
-                dx = 0; mode = null; peekDir = 0; width = current.offsetWidth + GAP;
+                dx = 0; mode = null; peekDir = 0; width = current.offsetWidth + GAP; pendingX = null;
             }, { passive: true });
 
             section.addEventListener('touchmove', (e) => {
@@ -2775,16 +2828,18 @@
                 }
                 if (mode !== 'swipe') return;
                 e.preventDefault();
-                const dir = mx < 0 ? 1 : -1;
-                showPeek(dir);
-                dx = peek ? mx : mx * 0.25;   // rubber-band at the first and last tab
-                move(current, dx, 0);
-                if (peek) move(peek, dx + dir * width, 0);
+                current.style.willChange = 'transform';
+                pendingX = mx;
+                if (!frame) frame = requestAnimationFrame(render);
             }, { passive: false });
 
             function settle(commit) {
+                if (frame) { cancelAnimationFrame(frame); frame = 0; render(); }
+                pendingX = null;
                 const el = current, nb = peek, dir = peekDir;
+                const i = activeIndex();
                 busy = true;
+                placeIndicator(tabList[i], commit ? tabList[i + dir] : null, commit ? 1 : 0, MS);
                 if (commit) {
                     move(el, -dir * width, MS);
                     move(nb, 0, MS);
@@ -2811,6 +2866,7 @@
                 if (!start) return;
                 const s = start; start = null;
                 if (mode !== 'swipe' || !current) return;
+                if (frame) { cancelAnimationFrame(frame); frame = 0; render(); }
                 const speed = Math.abs(dx) / Math.max(1, Date.now() - s.time);
                 const far = Math.abs(dx) > window.innerWidth * 0.3 || (speed > 0.45 && Math.abs(dx) > 40);
                 settle(!!peek && far);
@@ -2971,7 +3027,10 @@
                 photoItem.className = `photo-item ${photo.size}`;
                 
                 const img = document.createElement('img');
-                img.src = `images/adventures/${photo.fileName}`;
+                // Web-sized copy (max 1200px) of the original phone photo: the 12-megapixel originals
+                // took long enough to decode on iPhone to stall scrolling and tab swipes
+                img.src = `images/adventures/web/${photo.fileName.replace(/\.[^.]+$/, '.jpg')}`;
+                img.decoding = 'async';
                 img.alt = photo.caption;
                 img.loading = 'lazy';
                 // Reserve the photo's space before it loads so the collage doesn't jump around.
