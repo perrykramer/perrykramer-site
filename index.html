@@ -4060,7 +4060,8 @@
                 };
                 // The face shows on the floating die and on the dice card's Roll again button
                 const groups = [diceBtn, document.getElementById('diceAgain')].map((b) => b && b.querySelector('.dice-icon g')).filter(Boolean);
-                let face = 5;
+                let face = 5, rolledOnce = false;
+                try { rolledOnce = localStorage.getItem('diceShaken') === '1'; } catch (err) { /* private mode */ }
                 try { const saved = parseInt(localStorage.getItem(FACE_KEY), 10); if (saved >= 1 && saved <= 6) face = saved; } catch (err) { /* private mode */ }
                 // Mid-tumble faces only flash on the floating die; the settled face goes on both
                 function draw(n, everywhere) {
@@ -4163,7 +4164,8 @@
                     // It has stopped: settle square on whatever face is showing
                     armed = false;
                     face = shown; draw(face, true);
-                    try { localStorage.setItem(FACE_KEY, String(face)); } catch (err) { /* private mode */ }
+                    try { localStorage.setItem(FACE_KEY, String(face)); localStorage.setItem('diceShaken', '1'); } catch (err) { /* private mode */ }
+                    rolledOnce = true;
                     sleep();
                     if (navigator.vibrate) navigator.vibrate(15);
                 }
@@ -4206,7 +4208,7 @@
                 function release() { /* letting go just stops the forcing; physics carries on */ }
 
                 if (face !== 5) draw(face, true);
-                return { arm, release, roll, track, hold, jolt, busy: () => armed, armed: () => armed };
+                return { hasRolled: () => rolledOnce, arm, release, roll, track, hold, jolt, busy: () => armed, armed: () => armed };
             })();
 
             // Shake the phone itself to roll the die (when it's on screen). iOS needs permission, which
@@ -4256,12 +4258,11 @@
                     listening = true;
                 }
                 // Call from inside a touch handler
-                function ask(firstTime) {
+                function ask() {
                     // Already getting motion (Android, or allowed earlier): nothing to ask
                     if (gotEvent || asking || !needsAsk) return;
                     const state = saved();
                     if (state === 'denied') return;
-                    if (state !== 'granted' && !firstTime) return; // first ask only after a drag
                     asking = true;
                     DeviceMotionEvent.requestPermission().then((r) => {
                         asking = false;
@@ -4344,7 +4345,7 @@
                     if (shake.flips.length >= SHAKES && !diceFace.busy()) { diceFace.arm(); resetShake(x, y); }
                 }
 
-                let moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
+                let askOnRelease = false, moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
                 function pickUp() {
                     state = 'dragging'; moved = false; resetShake(startX, startY);
                     const r = diceBtn.getBoundingClientRect();
@@ -4370,6 +4371,7 @@
                 }
                 function end(e) {
                     clearTimeout(holdTimer);
+                    const rolling = diceFace.armed();
                     if (state === 'dragging') diceFace.hold(false);
                     if (diceFace.armed()) moved = true;
                     if (state === 'dragging' && !moved) {
@@ -4382,10 +4384,13 @@
                         ignoreClickUntil = Date.now() + 500;
                         state = null;
                         drop();
-                        motionDice.ask(true);
                     } else state = null;
-                    // Once allowed, iOS still wants the request repeated from a touch on later visits
-                    motionDice.ask(false);
+                    // iOS only lets a site ask for motion from inside a touch, and not from a timer.
+                    // Nobody is asked on a tap, a plain drag or their first shake: only when they
+                    // let go of a second shake (they've seen it roll once). Later visits repeat the
+                    // request the same way, silently once allowed.
+                    if (askOnRelease && rolling) motionDice.ask();
+                    askOnRelease = false;
                     touchId = null;
                 }
 
@@ -4393,6 +4398,7 @@
                     if (!phoneQuery.matches || e.touches.length !== 1) return;
                     const t = e.changedTouches[0];
                     touchId = t.identifier; startX = t.clientX; startY = t.clientY;
+                    askOnRelease = diceFace.hasRolled() && !diceFace.busy();
                     state = 'pending';
                     clearTimeout(holdTimer);
                     holdTimer = setTimeout(() => { if (state === 'pending') pickUp(); }, HOLD_MS);
@@ -4423,16 +4429,13 @@
                 window.addEventListener('resize', apply);
                 if (window.visualViewport) window.visualViewport.addEventListener('resize', apply);
                 apply();
-                return { apply, swallowClick: () => Date.now() < ignoreClickUntil, moved: () => !!spot };
+                return { apply, swallowClick: () => Date.now() < ignoreClickUntil };
             })();
             if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', dragDice.apply);
             else if (phoneQuery.addListener) phoneQuery.addListener(dragDice.apply);
 
             diceBtn.addEventListener('click', (e) => {
                 if (dragDice.swallowClick()) { e.preventDefault(); return; }
-                // A click is the surest gesture for iOS's motion prompt; only for people who've
-                // already played with the die (moved it), never on a first casual tap
-                motionDice.ask(dragDice.moved());
                 roll(diceBtn);
             });
             diceAgain.addEventListener('click', () => roll(diceAgain));
