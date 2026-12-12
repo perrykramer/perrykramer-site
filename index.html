@@ -2638,7 +2638,12 @@
             // Swap the content in one pass. Hiding every tab first and then measuring the tab row
             // (below) made the page briefly end just under the tabs, and iOS Safari pulled the
             // scroll position up to fit that short page before the new tab appeared.
-            tabContents.forEach(tc => tc.classList.toggle('active', tc === tabContent));
+            tabContents.forEach(tc => {
+                const on = tc === tabContent;
+                tc.classList.toggle('active', on);
+                // a swipe turns the fade-in off on the tab it brings in; give it back once that tab is left
+                if (!on) tc.style.animation = '';
+            });
             const tabRow = tabButton.parentElement;
             if (tabRow && tabRow.scrollWidth > tabRow.clientWidth) {
                 const left = tabButton.offsetLeft - tabRow.offsetLeft;
@@ -2773,7 +2778,9 @@
                         void incoming.offsetWidth;
                         incoming.style.opacity = '1';
                         setX(incoming, 0, IN_MS);
-                        setTimeout(() => { clear(incoming); incoming.style.animation = ''; busy = false; }, IN_MS);
+                        // Leave the fade-in animation off here: turning it back on would replay it from
+                        // transparent, which made the new tab flash right after it slid in
+                        setTimeout(() => { clear(incoming); busy = false; }, IN_MS);
                     } else busy = false;
                 }, OUT_MS);
             }
