@@ -2659,26 +2659,31 @@
             link.setAttribute('href', sectionUrl(link.getAttribute('data-tab')));
         });
 
+        // Switching tabs from partway down the page: start the new tab at its top, with the
+        // tab row left exactly where it was (stuck to the top of the screen).
+        // The empty .tabs-anchor marker sits where the tab row would be if it weren't stuck.
+        const tabsAnchor = document.querySelector('.tabs-anchor');
+        function jumpToTabs() {
+            if (!tabsAnchor) return;
+            const tabsTop = Math.ceil(tabsAnchor.getBoundingClientRect().top + window.scrollY);
+            if (!(window.scrollY > tabsTop)) return;
+            // The page scrolls smoothly by default; turn that off for this jump (and make sure
+            // the browser has applied it) so it doesn't glide up through the page
+            const root = document.documentElement;
+            root.style.scrollBehavior = 'auto';
+            void getComputedStyle(root).scrollBehavior;
+            try { window.scrollTo({ top: tabsTop, behavior: 'instant' }); }
+            catch (e) { window.scrollTo(0, tabsTop); }
+            root.style.scrollBehavior = '';
+        }
+
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
-                goToSection(tab.getAttribute('data-tab'));
-                // Switching tabs from partway down the page: start the new tab at its top,
-                // with the tab row left exactly where it was (stuck to the top of the screen)
-                const anchor = document.querySelector('.tabs-anchor');
-                if (!anchor) return;
-                const jumpToTabs = () => {
-                    // the empty marker sits right where the tab row would be if it weren't stuck
-                    const tabsTop = Math.ceil(anchor.getBoundingClientRect().top + window.scrollY);
-                    if (window.scrollY <= tabsTop) return;
-                    // turn off the page's smooth scrolling for this jump, so it doesn't glide up through the new tab
-                    const root = document.documentElement;
-                    root.style.scrollBehavior = 'auto';
-                    window.scrollTo(0, tabsTop);
-                    root.style.scrollBehavior = '';
-                };
+                // Jump while the current (longer) tab is still showing, so the page is tall
+                // enough and the browser has nothing to clamp; then swap the content in place
                 jumpToTabs();
-                // Safari can settle the layout a frame later; check once more
-                requestAnimationFrame(jumpToTabs);
+                goToSection(tab.getAttribute('data-tab'));
+                jumpToTabs();
             });
         });
 
