@@ -1592,6 +1592,39 @@
         }
 
         .dice-more[hidden] { display: none; }
+        a.dice-more { text-decoration: none; }
+
+        /* Writing & Projects: 16:9 cover; NYC Top 3's: the spot's photo, description, Get and Go */
+        .dice-visual .work-art {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            border-radius: 3px;
+            background: #e4ddcf;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+        }
+        .dice-visual .work-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .dice-visual .nyc-art {
+            width: 100%;
+            max-width: 380px;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-radius: 3px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+        }
+        .dice-extra {
+            --nyc-ink: #141210;
+            --nyc-accent: #b8321f;
+            max-width: 420px;
+            margin: 0.9rem auto 0;
+        }
+        .dice-extra[hidden] { display: none; }
+        .dice-extra .nyc-desc { margin: 0; color: #4a443b; }
+        .dice-extra .nyc-get { margin: 0.7rem 0 0; }
+        .dice-extra .nyc-go { margin: 0.9rem 0 0; }
+        .dice-extra .nyc-go:hover, .dice-extra .nyc-go:focus-visible { margin-bottom: 0; }
 
         .dice-footer {
             display: flex;
@@ -2485,7 +2518,9 @@
             <div class="dice-visual" id="diceVisual"></div>
             <h2 class="dice-title" id="diceTitle"></h2>
             <p class="dice-sub" id="diceSub"></p>
+            <div class="dice-extra" id="diceExtra" hidden></div>
             <button class="dice-more" id="diceMore" type="button" hidden>Read my notes</button>
+            <a class="dice-more" id="diceLink" target="_blank" rel="noopener noreferrer" hidden></a>
             <div class="dice-footer">
                 <span class="dice-count" id="diceCount"></span>
                 <div class="dice-actions">
@@ -3797,7 +3832,9 @@
             const diceMore = document.getElementById('diceMore');
             const diceCount = document.getElementById('diceCount');
             const diceAgain = document.getElementById('diceAgain');
-            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': '' };
+            const diceExtra = document.getElementById('diceExtra');
+            const diceLink = document.getElementById('diceLink');
+            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': '', 'writing-and-projects': '', 'nyc-top-3s': '' };
 
             let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
 
@@ -3808,7 +3845,7 @@
 
             function pool(tabId) {
                 const tab = document.getElementById(tabId);
-                const selector = tabId === 'adventures' ? '.photo-item' : '.grid-item';
+                const selector = { 'adventures': '.photo-item', 'writing-and-projects': '.work-card', 'nyc-top-3s': '.nyc-detail' }[tabId] || '.grid-item';
                 return Array.from(tab.querySelectorAll(selector)).filter(el => el.style.display !== 'none');
             }
 
@@ -3842,6 +3879,9 @@
                 diceKicker.hidden = !rollableTabs[tabId];
                 diceVisual.innerHTML = '';
                 diceMore.hidden = true;
+                diceLink.hidden = true;
+                diceExtra.hidden = true;
+                diceExtra.innerHTML = '';
                 currentBook = null;
 
                 if (tabId === 'bookshelf') {
@@ -3862,6 +3902,47 @@
                     diceTitle.textContent = item.querySelector('.model-title').textContent;
                     const desc = item.querySelector('.model-description');
                     diceSub.textContent = desc ? desc.textContent : '';
+                } else if (tabId === 'writing-and-projects') {
+                    // A random essay or video: its cover, title and subtitle, and a link out to it
+                    const src = item.querySelector('.work-cover img');
+                    const img = document.createElement('img');
+                    const wrap = document.createElement('div');
+                    wrap.className = 'work-art';
+                    img.src = src.currentSrc || src.src;
+                    img.alt = '';
+                    wrap.appendChild(img);
+                    const play = item.querySelector('.work-play');
+                    if (play) wrap.appendChild(play.cloneNode(true));
+                    diceVisual.appendChild(wrap);
+                    diceKicker.textContent = item.querySelector('.work-meta').textContent;
+                    diceKicker.hidden = false;
+                    diceTitle.textContent = item.querySelector('.work-title').textContent;
+                    const sub = item.querySelector('.work-subtitle');
+                    diceSub.textContent = sub ? sub.textContent : '';
+                    const isVideo = /youtube\.com/.test(item.href);
+                    diceLink.href = item.href;
+                    diceLink.textContent = isVideo ? 'Watch on YouTube ↗︎' : 'Read on Substack ↗︎';
+                    diceLink.hidden = false;
+                } else if (tabId === 'nyc-top-3s') {
+                    // A random spot: category, photo, name and neighbourhood, then its description, Get and Go
+                    const row = item.closest('.nyc-row');
+                    const index = Array.from(row.querySelectorAll('.nyc-detail')).indexOf(item);
+                    const slot = row.querySelectorAll('.nyc-slot')[index];
+                    diceKicker.textContent = row.querySelector('.nyc-cat').firstChild.textContent.trim();
+                    diceKicker.hidden = false;
+                    const src = item.querySelector('img');
+                    const img = document.createElement('img');
+                    img.className = 'nyc-art';
+                    img.src = src.currentSrc || src.src;
+                    img.alt = src.alt;
+                    diceVisual.appendChild(img);
+                    diceTitle.textContent = slot.querySelector('.nyc-name').textContent;
+                    diceSub.textContent = slot.querySelector('.nyc-hood').textContent;
+                    ['.nyc-desc', '.nyc-get', '.nyc-go'].forEach(sel => {
+                        const el = item.querySelector(sel);
+                        if (el) diceExtra.appendChild(el.cloneNode(true));
+                    });
+                    diceExtra.hidden = false;
                 } else {
                     const src = item.querySelector('img');
                     const img = document.createElement('img');
