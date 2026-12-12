@@ -3512,12 +3512,19 @@
                 const title = item.title || (isVideo ? 'Watch on YouTube' : '');
                 return `
                     <a class="work-card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
-                        <div class="work-cover"><img src="${esc(image)}" alt="" loading="lazy">${play}</div>
+                        <div class="work-cover"><img src="${esc(image)}" alt="" decoding="async">${play}</div>
                         <div class="work-meta">${meta}</div>
                         <div class="work-title"${isVideo && !item.title ? ` data-yt="${esc(item.youtubeId)}"` : ''}>${esc(title)}</div>
                         ${item.subtitle ? `<div class="work-subtitle">${esc(item.subtitle)}</div>` : ''}
                     </a>`;
             }).join('');
+
+            // These covers sit in a hidden tab. With lazy loading they only started downloading and
+            // decoding once a swipe slid the tab into view, which stalled the swipe. Now they load
+            // with the page, and get decoded ahead of time so the first swipe in is just a paint.
+            grid.querySelectorAll('.work-cover img').forEach(img => {
+                if (img.decode) img.decode().catch(() => {});
+            });
 
             // Fill in video titles from YouTube's public oEmbed (via noembed, which allows browser requests)
             grid.querySelectorAll('.work-title[data-yt]').forEach(el => {
