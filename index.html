@@ -1404,6 +1404,8 @@
             transition: border-color 0.3s, background 0.3s;
         }
 
+        .tabs-anchor { height: 0; }
+
         /* Tall enough that the tab row can stay stuck at the top even on a short tab */
         .tab-content.active {
             min-height: 100vh;
@@ -1806,6 +1808,7 @@
     -->
 
     <section class="tabbed-section">
+        <div class="tabs-anchor" aria-hidden="true"></div>
         <div class="tabs">
             <button class="tab active" data-tab="bookshelf">Bookshelf</button>
             <button class="tab" data-tab="writing-and-projects">Writing &amp; Projects</button>
@@ -2659,13 +2662,23 @@
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
                 goToSection(tab.getAttribute('data-tab'));
-                // Switching tabs from partway down the page: start the new tab at its top
-                const tabbedSection = document.querySelector('.tabbed-section');
-                if (!tabbedSection) return;
-                const tabsTop = Math.ceil(tabbedSection.getBoundingClientRect().top + window.scrollY
-                    + tabbedSection.clientTop + parseFloat(getComputedStyle(tabbedSection).paddingTop));
-                // 'instant' so the page's smooth scrolling doesn't glide up through the new tab; the tabs stay put
-                if (window.scrollY > tabsTop) window.scrollTo({ top: tabsTop, behavior: 'instant' });
+                // Switching tabs from partway down the page: start the new tab at its top,
+                // with the tab row left exactly where it was (stuck to the top of the screen)
+                const anchor = document.querySelector('.tabs-anchor');
+                if (!anchor) return;
+                const jumpToTabs = () => {
+                    // the empty marker sits right where the tab row would be if it weren't stuck
+                    const tabsTop = Math.ceil(anchor.getBoundingClientRect().top + window.scrollY);
+                    if (window.scrollY <= tabsTop) return;
+                    // turn off the page's smooth scrolling for this jump, so it doesn't glide up through the new tab
+                    const root = document.documentElement;
+                    root.style.scrollBehavior = 'auto';
+                    window.scrollTo(0, tabsTop);
+                    root.style.scrollBehavior = '';
+                };
+                jumpToTabs();
+                // Safari can settle the layout a frame later; check once more
+                requestAnimationFrame(jumpToTabs);
             });
         });
 
