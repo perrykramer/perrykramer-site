@@ -1499,6 +1499,48 @@
         }
 
         .dice-modal.active { display: flex; }
+        /* Quick repeat taps (Roll again, the die) shouldn't count as a double-tap zoom on iPhone.
+           Pinch zoom still works. */
+        .dice-modal, .dice-btn { touch-action: manipulation; }
+
+        /* After a die shake, a little speech bubble beside the die: tapping it lets the phone shake it */
+        .shake-tip {
+            position: fixed;
+            z-index: 61;
+            padding: 0.5rem 0.85rem;
+            background: #f3eee3;
+            color: #1a1a1a;
+            border: 1.5px solid #1a1a1a;
+            border-radius: 14px;
+            font: inherit;
+            font-size: 0.9rem;
+            line-height: 1;
+            white-space: nowrap;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            transform: translateY(-50%);
+            animation: shake-tip-in 0.22s ease-out;
+        }
+        .shake-tip[hidden] { display: none; }
+        .shake-tip::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 9px;
+            height: 9px;
+            background: inherit;
+            border: inherit;
+            border-radius: 0 0 0 2px;
+            border-width: 0 0 1.5px 1.5px;
+        }
+        .shake-tip.tip-left::after { right: -6px; transform: translateY(-50%) rotate(-135deg); }
+        .shake-tip.tip-right::after { left: -6px; transform: translateY(-50%) rotate(45deg); }
+        @keyframes shake-tip-in {
+            from { opacity: 0; transform: translateY(-50%) scale(0.85); }
+            to { opacity: 1; transform: translateY(-50%) scale(1); }
+        }
 
         .dice-backdrop {
             position: fixed;
@@ -4268,6 +4310,7 @@
                     rolls++;
                     sleep();
                     if (navigator.vibrate) navigator.vibrate(15);
+                    document.dispatchEvent(new CustomEvent('dicelanded'));
                 }
 
                 // The finger is moving the bubble: its change in velocity kicks the die the other way
@@ -4372,6 +4415,50 @@
                 }
                 // Listen from the start: Android sends motion without asking; iOS sends none until allowed
                 if (typeof DeviceMotionEvent !== 'undefined') listen();
+                // iOS remembers an "Allow" only for a while (it's forgotten when Safari restarts, and a
+                // new page load can need the request again), and it only sends motion to a page that
+                // has asked during a touch. So once someone has allowed it, re-ask on their first touch
+                // anywhere on the page. When the answer is still "Allow" iOS shows nothing.
+                if (needsAsk && saved() === 'granted') {
+                    const reask = () => { document.removeEventListener('click', reask, true); ask(); };
+                    document.addEventListener('click', reask, true);
+                }
+
+                // iOS only shows its prompt for a real tap (a click), not for letting go of a drag.
+                // So after the die has been shaken, and while the phone isn't sending motion, a little
+                // bubble beside the die says "tap me to shake!"; tapping it asks.
+                const tip = document.createElement('button');
+                tip.type = 'button';
+                tip.className = 'shake-tip';
+                tip.textContent = 'tap me to shake!';
+                tip.hidden = true;
+                document.body.appendChild(tip);
+                function hideTip() { tip.hidden = true; }
+                function showTip() {
+                    if (!needsAsk || gotEvent || saved() === 'denied' || !phoneQuery.matches) return;
+                    if (diceBtn.hidden || diceBtn.classList.contains('dice-away')) return;
+                    if (document.getElementById('dice-modal').classList.contains('active')) return;
+                    const r = diceBtn.getBoundingClientRect();
+                    const onRight = r.left + r.width / 2 > window.innerWidth / 2;
+                    tip.classList.toggle('tip-left', onRight);
+                    tip.classList.toggle('tip-right', !onRight);
+                    tip.style.top = (r.top + r.height / 2) + 'px';
+                    tip.style.left = onRight ? '' : (r.right + 12) + 'px';
+                    tip.style.right = onRight ? (window.innerWidth - r.left + 12) + 'px' : '';
+                    tip.hidden = false;
+                }
+                tip.addEventListener('click', () => { hideTip(); ask(); });
+                document.addEventListener('dicelanded', showTip);
+                diceBtn.addEventListener('touchstart', hideTip, { passive: true });
+                diceBtn.addEventListener('click', hideTip);
+                new MutationObserver(() => {
+                    if (diceBtn.hidden || diceBtn.classList.contains('dice-away')) hideTip();
+                }).observe(diceBtn, { attributes: true, attributeFilter: ['class', 'hidden'] });
+                window.addEventListener('resize', hideTip);
+                window.addEventListener('devicemotion', function once(e) {
+                    if (!e.acceleration && !e.accelerationIncludingGravity) return;
+                    if (gotEvent) { hideTip(); window.removeEventListener('devicemotion', once); }
+                });
                 return { ask };
             })();
 
@@ -4445,7 +4532,7 @@
                     if (shake.flips.length >= SHAKES && !diceFace.busy()) { diceFace.arm(); resetShake(x, y); }
                 }
 
-                let askOnRelease = false, moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
+                let moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
                 function pickUp() {
                     state = 'dragging'; moved = false; resetShake(startX, startY);
                     const r = diceBtn.getBoundingClientRect();
@@ -4471,7 +4558,6 @@
                 }
                 function end(e) {
                     clearTimeout(holdTimer);
-                    const rolling = diceFace.armed();
                     if (state === 'dragging') diceFace.hold(false);
                     if (diceFace.armed()) moved = true;
                     if (state === 'dragging' && !moved) {
@@ -4485,12 +4571,6 @@
                         state = null;
                         drop();
                     } else state = null;
-                    // iOS only lets a site ask for motion from inside a touch, and not from a timer.
-                    // Nobody is asked on a tap or a plain drag. The first shake is a surprise, the
-                    // second is for fun; the prompt comes when they let go of a third shake. Later
-                    // visits repeat the request the same way, silently once allowed.
-                    if (askOnRelease && rolling) motionDice.ask();
-                    askOnRelease = false;
                     touchId = null;
                 }
 
@@ -4498,7 +4578,6 @@
                     if (!phoneQuery.matches || e.touches.length !== 1) return;
                     const t = e.changedTouches[0];
                     touchId = t.identifier; startX = t.clientX; startY = t.clientY;
-                    askOnRelease = diceFace.rolls() >= 2 && !diceFace.busy();
                     state = 'pending';
                     clearTimeout(holdTimer);
                     holdTimer = setTimeout(() => { if (state === 'pending') pickUp(); }, HOLD_MS);
