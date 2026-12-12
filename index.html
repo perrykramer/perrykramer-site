@@ -1540,16 +1540,6 @@
 
         .dice-close:hover { color: #141210; }
 
-        .dice-kicker[hidden] { display: none; }
-
-        .dice-kicker {
-            font-size: 0.7rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: #b8321f;
-            margin-bottom: 1.25rem;
-        }
-
         .dice-visual { display: flex; justify-content: center; margin-bottom: 1.25rem; }
 
         .dice-visual .book-cover-art {
@@ -1592,6 +1582,39 @@
         }
 
         .dice-more[hidden] { display: none; }
+        a.dice-more { text-decoration: none; }
+
+        /* Writing & Projects: 16:9 cover; NYC Top 3's: the spot's photo, description, Get and Go */
+        .dice-visual .work-art {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            border-radius: 3px;
+            background: #e4ddcf;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+        }
+        .dice-visual .work-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .dice-visual .nyc-art {
+            width: 100%;
+            max-width: 380px;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-radius: 3px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+        }
+        .dice-extra {
+            --nyc-ink: #141210;
+            --nyc-accent: #b8321f;
+            max-width: 420px;
+            margin: 0.9rem auto 0;
+        }
+        .dice-extra[hidden] { display: none; }
+        .dice-extra .nyc-desc { margin: 0; color: #4a443b; }
+        .dice-extra .nyc-get { margin: 0.7rem 0 0; }
+        .dice-extra .nyc-go { margin: 0.9rem 0 0; }
+        .dice-extra .nyc-go:hover, .dice-extra .nyc-go:focus-visible { margin-bottom: 0; }
 
         .dice-footer {
             display: flex;
@@ -1698,6 +1721,22 @@
                 pointer-events: none;
             }
             .dice-btn .dice-icon { width: 32px; height: 32px; }
+            /* Hold the die to pick it up and drag it anywhere, AssistiveTouch-style */
+            .dice-btn {
+                touch-action: none;
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+            .dice-btn.dice-lifted {
+                transform: scale(1.12);
+                box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+                transition: opacity 0.25s ease, transform 0.18s ease, box-shadow 0.18s ease;
+            }
+            .dice-btn.dice-snapping {
+                transition: opacity 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease,
+                    left 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15), top 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+            }
             .dice-card { padding: 2rem 1.25rem 1.25rem; }
             .dice-visual .sketch-icon { width: 150px; height: 150px; }
         }
@@ -2465,11 +2504,12 @@
         <div class="dice-backdrop"></div>
         <div class="dice-card">
             <button class="dice-close" type="button" aria-label="Close">&times;</button>
-            <div class="dice-kicker" id="diceKicker">From the bookshelf</div>
             <div class="dice-visual" id="diceVisual"></div>
             <h2 class="dice-title" id="diceTitle"></h2>
             <p class="dice-sub" id="diceSub"></p>
+            <div class="dice-extra" id="diceExtra" hidden></div>
             <button class="dice-more" id="diceMore" type="button" hidden>Read my notes</button>
+            <a class="dice-more" id="diceLink" target="_blank" rel="noopener noreferrer" hidden></a>
             <div class="dice-footer">
                 <span class="dice-count" id="diceCount"></span>
                 <div class="dice-actions">
@@ -2655,6 +2695,19 @@
             return SECTIONS[h] ? h : null;
         }
 
+        // Where the sideways-scrolling tab row (phones) should sit so a tab is fully in view:
+        // scroll only as far as needed, keeping a little space at the edge
+        function tabRowScrollFor(tabRow, tab) {
+            const max = tabRow.scrollWidth - tabRow.clientWidth;
+            if (max <= 0) return 0;
+            const pad = 16, cur = tabRow.scrollLeft;
+            const left = tab.offsetLeft, right = left + tab.offsetWidth;
+            let x = cur;
+            if (left - pad < cur) x = left - pad;
+            else if (right + pad > cur + tabRow.clientWidth) x = right + pad - tabRow.clientWidth;
+            return Math.max(0, Math.min(max, x));
+        }
+
         function activateTab(tabId) {
             const tabButton = document.querySelector(`.tab[data-tab="${tabId}"]`);
             const tabContent = document.getElementById(tabId);
@@ -2670,12 +2723,7 @@
                 if (!on) tc.style.animation = '';
             });
             const tabRow = tabButton.parentElement;
-            if (tabRow && tabRow.scrollWidth > tabRow.clientWidth) {
-                const left = tabButton.offsetLeft - tabRow.offsetLeft;
-                if (left < tabRow.scrollLeft || left + tabButton.offsetWidth > tabRow.scrollLeft + tabRow.clientWidth) {
-                    tabRow.scrollLeft = Math.max(0, left - 16);
-                }
-            }
+            if (tabRow) tabRow.scrollLeft = tabRowScrollFor(tabRow, tabButton);
             document.title = SECTIONS[tabId] ? `${SECTIONS[tabId]} · ${SITE_TITLE}` : SITE_TITLE;
             // Lets other features (like Roll the dice) react to any tab change, including back/forward
             document.dispatchEvent(new CustomEvent('tabchange', { detail: { tab: tabId } }));
@@ -2742,7 +2790,7 @@
             const GAP = 24;           // space between the two pages while dragging
             const MS = 260;
             let start = null, dx = 0, mode = null, busy = false;
-            let current = null, peek = null, peekDir = 0, width = 0, pendingX = null, frame = 0;
+            let current = null, peek = null, peekDir = 0, width = 0, pendingX = null, frame = 0, lastP = 0;
 
             // Apply the finger's latest position once per frame (touch events can outpace the screen)
             function render() {
@@ -2754,8 +2802,12 @@
                 move(current, dx, 0);
                 const i = activeIndex();
                 if (peek) {
+                    const p = Math.min(1, Math.abs(dx) / width);
                     move(peek, dx + dir * width, 0);
-                    placeIndicator(tabList[i], tabList[i + dir], Math.min(1, Math.abs(dx) / width), 0);
+                    placeIndicator(tabList[i], tabList[i + dir], p, 0);
+                    tintLabels(tabList[i], tabList[i + dir], p, 0);
+                    scrollRow(p);
+                    lastP = p;
                 }
             }
 
@@ -2774,6 +2826,30 @@
                 indicator.style.transform = `translateX(${left}px) scaleX(${w})`;
             }
             const syncIndicator = (ms) => placeIndicator(tabList[activeIndex()], null, 0, ms);
+
+            // Tab labels: blend the dark "selected" colour from one label to the other with the drag
+            function tintLabels(fromTab, toTab, p, ms) {
+                const mix = (pct) => `color-mix(in srgb, var(--text-primary) ${pct}%, var(--text-tertiary))`;
+                [fromTab, toTab].forEach(t => { if (t) t.style.transition = ms ? `color ${ms}ms ease` : 'none'; });
+                if (fromTab) fromTab.style.color = mix(Math.round((1 - p) * 100));
+                if (toTab) toTab.style.color = mix(Math.round(p * 100));
+            }
+            function clearLabels() { tabList.forEach(t => { t.style.color = ''; t.style.transition = ''; }); }
+
+            // Tab row (scrolls sideways on phones): glide toward the incoming tab with the drag,
+            // so a label at the edge comes into view gradually instead of snapping at the end
+            let rowFrom = 0, rowTo = 0, rowAnim = 0;
+            function scrollRow(p) { tabRow.scrollLeft = rowFrom + (rowTo - rowFrom) * p; }
+            function animateRow(toP, fromP, ms) {
+                cancelAnimationFrame(rowAnim);
+                const t0 = performance.now();
+                const step = (now) => {
+                    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+                    scrollRow(fromP + (toP - fromP) * e);
+                    if (k < 1) rowAnim = requestAnimationFrame(step);
+                };
+                rowAnim = requestAnimationFrame(step);
+            }
             document.addEventListener('tabchange', () => { if (!busy) syncIndicator(MS); });
             window.addEventListener('resize', () => syncIndicator(0));
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncIndicator(0));
@@ -2795,7 +2871,11 @@
             function showPeek(dir) {
                 if (peekDir === dir) return;
                 reset(peek); peek = null; peekDir = dir;
-                const el = contentFor(tabList[activeIndex() + dir]);
+                clearLabels();
+                tabRow.scrollLeft = rowFrom;
+                const nextTab = tabList[activeIndex() + dir];
+                rowTo = nextTab ? tabRowScrollFor(tabRow, nextTab) : rowFrom;
+                const el = contentFor(nextTab);
                 if (!el) return;
                 const sectionTop = section.getBoundingClientRect().top;
                 const anchorTop = tabsAnchor.getBoundingClientRect().top;
@@ -2823,6 +2903,7 @@
                 if (!current) { start = null; return; }
                 start = { x: t.clientX, y: t.clientY, time: Date.now() };
                 dx = 0; mode = null; peekDir = 0; width = current.offsetWidth + GAP; pendingX = null;
+                cancelAnimationFrame(rowAnim); rowFrom = rowTo = tabRow.scrollLeft; lastP = 0;
             }, { passive: true });
 
             section.addEventListener('touchmove', (e) => {
@@ -2848,6 +2929,10 @@
                 const i = activeIndex();
                 busy = true;
                 placeIndicator(tabList[i], commit ? tabList[i + dir] : null, commit ? 1 : 0, MS);
+                if (nb) {
+                    tintLabels(tabList[i], tabList[i + dir], commit ? 1 : 0, MS);
+                    animateRow(commit ? 1 : 0, lastP, MS);
+                }
                 if (commit) {
                     move(el, -dir * width, MS);
                     move(nb, 0, MS);
@@ -2866,6 +2951,7 @@
                         reset(el); reset(nb);
                         if (nb) nb.style.animation = '';
                     }
+                    clearLabels();
                     peek = null; peekDir = 0; busy = false;
                 }, MS);
             }
@@ -3450,12 +3536,19 @@
                 const title = item.title || (isVideo ? 'Watch on YouTube' : '');
                 return `
                     <a class="work-card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
-                        <div class="work-cover"><img src="${esc(image)}" alt="" loading="lazy">${play}</div>
+                        <div class="work-cover"><img src="${esc(image)}" alt="" decoding="async">${play}</div>
                         <div class="work-meta">${meta}</div>
                         <div class="work-title"${isVideo && !item.title ? ` data-yt="${esc(item.youtubeId)}"` : ''}>${esc(title)}</div>
                         ${item.subtitle ? `<div class="work-subtitle">${esc(item.subtitle)}</div>` : ''}
                     </a>`;
             }).join('');
+
+            // These covers sit in a hidden tab. With lazy loading they only started downloading and
+            // decoding once a swipe slid the tab into view, which stalled the swipe. Now they load
+            // with the page, and get decoded ahead of time so the first swipe in is just a paint.
+            grid.querySelectorAll('.work-cover img').forEach(img => {
+                if (img.decode) img.decode().catch(() => {});
+            });
 
             // Fill in video titles from YouTube's public oEmbed (via noembed, which allows browser requests)
             grid.querySelectorAll('.work-title[data-yt]').forEach(el => {
@@ -3721,14 +3814,15 @@
             const diceBtn = document.getElementById('diceBtn');
             const diceModal = document.getElementById('dice-modal');
             const diceCard = diceModal.querySelector('.dice-card');
-            const diceKicker = document.getElementById('diceKicker');
             const diceVisual = document.getElementById('diceVisual');
             const diceTitle = document.getElementById('diceTitle');
             const diceSub = document.getElementById('diceSub');
             const diceMore = document.getElementById('diceMore');
             const diceCount = document.getElementById('diceCount');
             const diceAgain = document.getElementById('diceAgain');
-            const rollableTabs = { 'bookshelf': 'From the bookshelf', 'mental-models': 'A mental model', 'adventures': '' };
+            const diceExtra = document.getElementById('diceExtra');
+            const diceLink = document.getElementById('diceLink');
+            const rollableTabs = { 'bookshelf': true, 'mental-models': true, 'adventures': true, 'writing-and-projects': true, 'nyc-top-3s': true };
 
             let bag = [], bagKey = '', seen = 0, poolSize = 0, last = null, currentBook = null;
 
@@ -3739,7 +3833,7 @@
 
             function pool(tabId) {
                 const tab = document.getElementById(tabId);
-                const selector = tabId === 'adventures' ? '.photo-item' : '.grid-item';
+                const selector = { 'adventures': '.photo-item', 'writing-and-projects': '.work-card', 'nyc-top-3s': '.nyc-detail' }[tabId] || '.grid-item';
                 return Array.from(tab.querySelectorAll(selector)).filter(el => el.style.display !== 'none');
             }
 
@@ -3769,10 +3863,11 @@
             }
 
             function render(tabId, item) {
-                diceKicker.textContent = rollableTabs[tabId];
-                diceKicker.hidden = !rollableTabs[tabId];
                 diceVisual.innerHTML = '';
                 diceMore.hidden = true;
+                diceLink.hidden = true;
+                diceExtra.hidden = true;
+                diceExtra.innerHTML = '';
                 currentBook = null;
 
                 if (tabId === 'bookshelf') {
@@ -3793,6 +3888,43 @@
                     diceTitle.textContent = item.querySelector('.model-title').textContent;
                     const desc = item.querySelector('.model-description');
                     diceSub.textContent = desc ? desc.textContent : '';
+                } else if (tabId === 'writing-and-projects') {
+                    // A random essay or video: its cover, title and subtitle, and a link out to it
+                    const src = item.querySelector('.work-cover img');
+                    const img = document.createElement('img');
+                    const wrap = document.createElement('div');
+                    wrap.className = 'work-art';
+                    img.src = src.currentSrc || src.src;
+                    img.alt = '';
+                    wrap.appendChild(img);
+                    const play = item.querySelector('.work-play');
+                    if (play) wrap.appendChild(play.cloneNode(true));
+                    diceVisual.appendChild(wrap);
+                    diceTitle.textContent = item.querySelector('.work-title').textContent;
+                    const sub = item.querySelector('.work-subtitle');
+                    diceSub.textContent = sub ? sub.textContent : '';
+                    const isVideo = /youtube\.com/.test(item.href);
+                    diceLink.href = item.href;
+                    diceLink.textContent = isVideo ? 'Watch on YouTube ↗︎' : 'Read on Substack ↗︎';
+                    diceLink.hidden = false;
+                } else if (tabId === 'nyc-top-3s') {
+                    // A random spot: photo, name and neighbourhood, then its description, Get and Go
+                    const row = item.closest('.nyc-row');
+                    const index = Array.from(row.querySelectorAll('.nyc-detail')).indexOf(item);
+                    const slot = row.querySelectorAll('.nyc-slot')[index];
+                    const src = item.querySelector('img');
+                    const img = document.createElement('img');
+                    img.className = 'nyc-art';
+                    img.src = src.currentSrc || src.src;
+                    img.alt = src.alt;
+                    diceVisual.appendChild(img);
+                    diceTitle.textContent = slot.querySelector('.nyc-name').textContent;
+                    diceSub.textContent = slot.querySelector('.nyc-hood').textContent;
+                    ['.nyc-desc', '.nyc-get', '.nyc-go'].forEach(sel => {
+                        const el = item.querySelector(sel);
+                        if (el) diceExtra.appendChild(el.cloneNode(true));
+                    });
+                    diceExtra.hidden = false;
                 } else {
                     const src = item.querySelector('img');
                     const img = document.createElement('img');
@@ -3874,7 +4006,137 @@
             if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', () => { placeDice(); syncDiceAway(); });
             else if (phoneQuery.addListener) phoneQuery.addListener(() => { placeDice(); syncDiceAway(); });
 
-            diceBtn.addEventListener('click', () => roll(diceBtn));
+            // Phones: hold the die for a moment to pick it up, drag it anywhere, and on release it
+            // glides to the nearest screen edge (like iPhone AssistiveTouch). The spot is remembered,
+            // so the die comes back there after hiding on the hero, and on the next visit.
+            const dragDice = (() => {
+                const HOLD_MS = 150, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
+                const tabRow = document.querySelector('.tabs');
+                const safeProbe = document.createElement('div');
+                safeProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom, 0px)';
+                document.body.appendChild(safeProbe);
+                let spot = null;
+                try { spot = JSON.parse(localStorage.getItem(SPOT_KEY)); } catch (err) { spot = null; }
+                if (!spot || !['left', 'right', 'top', 'bottom'].includes(spot.edge) || !(spot.frac >= 0 && spot.frac <= 1)) spot = null;
+
+                // The area the die may sit in: below the sticky tab row, above the home indicator
+                function bounds() {
+                    const size = diceBtn.offsetWidth || 60;
+                    const W = document.documentElement.clientWidth, H = window.innerHeight;
+                    const minX = M, maxX = W - M - size;
+                    const minY = (tabRow ? tabRow.offsetHeight : 0) + M;
+                    const maxY = H - (safeProbe.offsetHeight || 0) - 22 - size;
+                    return { size, minX, maxX, minY, maxY: Math.max(minY, maxY) };
+                }
+                const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+                function setXY(x, y) {
+                    diceBtn.style.left = x + 'px'; diceBtn.style.top = y + 'px';
+                    diceBtn.style.right = 'auto'; diceBtn.style.bottom = 'auto';
+                }
+                function spotXY(sp, b) {
+                    const along = (lo, hi) => lo + sp.frac * (hi - lo);
+                    if (sp.edge === 'left') return [b.minX, along(b.minY, b.maxY)];
+                    if (sp.edge === 'right') return [b.maxX, along(b.minY, b.maxY)];
+                    if (sp.edge === 'top') return [along(b.minX, b.maxX), b.minY];
+                    return [along(b.minX, b.maxX), b.maxY];
+                }
+                // Nearest edge to where the die was dropped, and how far along that edge it sits
+                function nearestSpot(x, y, b) {
+                    x = clamp(x, b.minX, b.maxX); y = clamp(y, b.minY, b.maxY);
+                    const d = { left: x - b.minX, right: b.maxX - x, top: y - b.minY, bottom: b.maxY - y };
+                    const edge = Object.keys(d).reduce((a, k) => (d[k] < d[a] ? k : a), 'right');
+                    const fr = (v, lo, hi) => (hi > lo ? (v - lo) / (hi - lo) : 0);
+                    const frac = edge === 'left' || edge === 'right' ? fr(y, b.minY, b.maxY) : fr(x, b.minX, b.maxX);
+                    return { edge, frac: clamp(frac, 0, 1) };
+                }
+                function apply() {
+                    if (!phoneQuery.matches) { diceBtn.style.left = diceBtn.style.top = diceBtn.style.right = diceBtn.style.bottom = ''; return; }
+                    if (state) return;
+                    if (!spot) { diceBtn.style.left = diceBtn.style.top = diceBtn.style.right = diceBtn.style.bottom = ''; return; }
+                    const [x, y] = spotXY(spot, bounds());
+                    setXY(x, y);
+                }
+
+                let state = null; // null | 'pending' | 'dragging'
+                let moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
+                function pickUp() {
+                    state = 'dragging'; moved = false;
+                    const r = diceBtn.getBoundingClientRect();
+                    // Measure without the lift's scale so the die doesn't jump under the finger
+                    const size = diceBtn.offsetWidth, left = r.left + (r.width - size) / 2, top = r.top + (r.height - size) / 2;
+                    grabDX = startX - left; grabDY = startY - top;
+                    diceBtn.classList.remove('dice-snapping');
+                    setXY(left, top);
+                    diceBtn.classList.add('dice-lifted');
+                }
+                function drop() {
+                    const b = bounds();
+                    const x = parseFloat(diceBtn.style.left) || 0, y = parseFloat(diceBtn.style.top) || 0;
+                    spot = nearestSpot(x, y, b);
+                    try { localStorage.setItem(SPOT_KEY, JSON.stringify(spot)); } catch (err) { /* private mode */ }
+                    diceBtn.classList.remove('dice-lifted');
+                    diceBtn.classList.add('dice-snapping');
+                    void diceBtn.offsetWidth;
+                    const [sx, sy] = spotXY(spot, b);
+                    setXY(sx, sy);
+                    setTimeout(() => diceBtn.classList.remove('dice-snapping'), 380);
+                }
+                function end(e) {
+                    clearTimeout(holdTimer);
+                    if (state === 'dragging' && !moved) {
+                        // Lifted but never moved: a slightly slow tap, so settle back and let the click roll
+                        state = null;
+                        diceBtn.classList.remove('dice-lifted');
+                        apply();
+                    } else if (state === 'dragging') {
+                        if (e && e.cancelable) e.preventDefault(); // no click, so no roll
+                        ignoreClickUntil = Date.now() + 500;
+                        state = null;
+                        drop();
+                    } else state = null;
+                    touchId = null;
+                }
+
+                diceBtn.addEventListener('touchstart', (e) => {
+                    if (!phoneQuery.matches || e.touches.length !== 1) return;
+                    const t = e.changedTouches[0];
+                    touchId = t.identifier; startX = t.clientX; startY = t.clientY;
+                    state = 'pending';
+                    clearTimeout(holdTimer);
+                    holdTimer = setTimeout(() => { if (state === 'pending') pickUp(); }, HOLD_MS);
+                }, { passive: true });
+                diceBtn.addEventListener('touchmove', (e) => {
+                    if (!state) return;
+                    const t = Array.from(e.changedTouches).find((tt) => tt.identifier === touchId);
+                    if (!t) return;
+                    if (e.cancelable) e.preventDefault();
+                    if (state === 'pending') {
+                        // Moved before the hold finished: that's not a pick-up (and not a tap either)
+                        if (Math.hypot(t.clientX - startX, t.clientY - startY) > SLOP) { clearTimeout(holdTimer); state = null; ignoreClickUntil = Date.now() + 500; }
+                        return;
+                    }
+                    if (!moved && Math.hypot(t.clientX - startX, t.clientY - startY) < 4) return;
+                    moved = true;
+                    const b = bounds();
+                    setXY(clamp(t.clientX - grabDX, M / 2, b.maxX + M / 2), clamp(t.clientY - grabDY, M / 2, window.innerHeight - b.size - M / 2));
+                }, { passive: false });
+                diceBtn.addEventListener('touchend', end);
+                diceBtn.addEventListener('touchcancel', end);
+                // A long press on iOS can raise the callout / context menu; the die doesn't need one
+                diceBtn.addEventListener('contextmenu', (e) => { if (phoneQuery.matches) e.preventDefault(); });
+
+                window.addEventListener('resize', apply);
+                if (window.visualViewport) window.visualViewport.addEventListener('resize', apply);
+                apply();
+                return { apply, swallowClick: () => Date.now() < ignoreClickUntil };
+            })();
+            if (phoneQuery.addEventListener) phoneQuery.addEventListener('change', dragDice.apply);
+            else if (phoneQuery.addListener) phoneQuery.addListener(dragDice.apply);
+
+            diceBtn.addEventListener('click', (e) => {
+                if (dragDice.swallowClick()) { e.preventDefault(); return; }
+                roll(diceBtn);
+            });
             diceAgain.addEventListener('click', () => roll(diceAgain));
             diceModal.querySelector('.dice-close').addEventListener('click', closeDice);
             diceModal.querySelector('.dice-backdrop').addEventListener('click', closeDice);
