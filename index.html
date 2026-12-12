@@ -1406,9 +1406,9 @@
 
         .tabs-anchor { height: 0; }
 
-        /* Swiping between tabs slides the content sideways; clip it so the page never scrolls
-           sideways (clip, not hidden, so the sticky tab row keeps working) */
-        .tabbed-section { overflow-x: clip; }
+        /* Swiping between tabs lays the next tab beside the current one; clip it so the page never
+           scrolls sideways (clip, not hidden, so the sticky tab row keeps working) */
+        .tabbed-section { overflow-x: clip; position: relative; }
 
         /* Tall enough that the tab row can stay stuck at the top even on a short tab */
         .tab-content.active {
@@ -2704,35 +2704,64 @@
             });
         });
 
-        // Phones: swipe left/right on a tab's content to move to the next/previous tab.
-        // The content follows your finger, then slides out while the next tab slides in.
+        // Phones: swipe left/right on a tab's content to move to the next/previous tab, like
+        // turning pages: while you drag, the neighbouring tab sits right beside the current one,
+        // so halfway through you see half of each.
         (function swipeBetweenTabs() {
             const section = document.querySelector('.tabbed-section');
             const tabRow = document.querySelector('.tabs');
             if (!section || !tabRow) return;
             const phone = window.matchMedia('(max-width: 768px)');
-            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
             const tabList = Array.from(tabs);
             const EDGE = 24;          // leave the screen edges to Safari's own back/forward swipe
-            const OUT_MS = 180, IN_MS = 240;
-            let start = null, dx = 0, mode = null, busy = false, content = null;
+            const GAP = 24;           // space between the two pages while dragging
+            const MS = 260;
+            let start = null, dx = 0, mode = null, busy = false;
+            let current = null, peek = null, peekDir = 0, width = 0;
 
+            function contentFor(tab) { return tab ? document.getElementById(tab.dataset.tab) : null; }
             function activeIndex() { return tabList.findIndex(t => t.classList.contains('active')); }
-            function setX(el, x, ms) {
-                el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1), opacity ${ms}ms ease` : 'none';
-                el.style.transform = x ? `translateX(${x}px)` : '';
+            function move(el, x, ms) {
+                el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1)` : 'none';
+                el.style.transform = `translateX(${x}px)`;
             }
-            function clear(el) { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; }
+            function reset(el) {
+                if (!el) return;
+                ['transition', 'transform', 'position', 'top', 'left', 'width', 'display', 'pointerEvents'].forEach(k => el.style[k] = '');
+            }
+
+            // Lay the neighbouring tab beside the current one, with its top just under the tab
+            // row: exactly where it will sit once the switch lands it at the top of the screen
+            function showPeek(dir) {
+                if (peekDir === dir) return;
+                reset(peek); peek = null; peekDir = dir;
+                const el = contentFor(tabList[activeIndex() + dir]);
+                if (!el) return;
+                const sectionTop = section.getBoundingClientRect().top;
+                const anchorTop = tabsAnchor.getBoundingClientRect().top;
+                const belowTabs = current.getBoundingClientRect().top - anchorTop;  // tab row + its margin
+                el.style.position = 'absolute';
+                // (absolute positions count from inside the section's top border)
+                // where the tab row will sit after the switch (jumpToTabs rounds the same way)
+                const anchorAfter = anchorTop < 0 ? anchorTop - Math.ceil(anchorTop) : anchorTop;
+                el.style.top = (anchorAfter + belowTabs - sectionTop - section.clientTop) + 'px';
+                el.style.left = current.offsetLeft + 'px';
+                el.style.width = current.offsetWidth + 'px';
+                el.style.pointerEvents = 'none';
+                el.style.animation = 'none';
+                el.style.display = 'block';
+                peek = el;
+            }
 
             section.addEventListener('touchstart', (e) => {
                 if (!phone.matches || busy || e.touches.length !== 1) { start = null; return; }
                 const t = e.touches[0];
                 // not on the tab row itself (it scrolls sideways), and not from the screen edges
                 if (tabRow.contains(e.target) || t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) { start = null; return; }
-                content = section.querySelector('.tab-content.active');
-                if (!content) { start = null; return; }
+                current = section.querySelector('.tab-content.active');
+                if (!current) { start = null; return; }
                 start = { x: t.clientX, y: t.clientY, time: Date.now() };
-                dx = 0; mode = null;
+                dx = 0; mode = null; peekDir = 0; width = current.offsetWidth + GAP;
             }, { passive: true });
 
             section.addEventListener('touchmove', (e) => {
@@ -2741,51 +2770,55 @@
                 const mx = t.clientX - start.x, my = t.clientY - start.y;
                 if (!mode) {
                     if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-                    // decide once: mostly sideways = tab swipe, otherwise leave it to normal scrolling
+                    // decide once: mostly sideways = page turn, otherwise leave it to normal scrolling
                     mode = Math.abs(mx) > Math.abs(my) * 1.3 ? 'swipe' : 'scroll';
                 }
                 if (mode !== 'swipe') return;
                 e.preventDefault();
-                const i = activeIndex();
-                const hasNext = mx < 0 ? i < tabList.length - 1 : i > 0;
-                dx = hasNext ? mx : mx * 0.25;   // rubber-band at the first and last tab
-                setX(content, dx, 0);
+                const dir = mx < 0 ? 1 : -1;
+                showPeek(dir);
+                dx = peek ? mx : mx * 0.25;   // rubber-band at the first and last tab
+                move(current, dx, 0);
+                if (peek) move(peek, dx + dir * width, 0);
             }, { passive: false });
 
-            function finish() {
+            function settle(commit) {
+                const el = current, nb = peek, dir = peekDir;
+                busy = true;
+                if (commit) {
+                    move(el, -dir * width, MS);
+                    move(nb, 0, MS);
+                } else {
+                    move(el, 0, MS);
+                    if (nb) move(nb, dir * width, MS);
+                }
+                setTimeout(() => {
+                    if (commit) {
+                        // Hand over to the normal tab switch (URL, tabs at the top, die). The new tab
+                        // keeps its fade-in off so it doesn't replay; it gets it back once it's left.
+                        reset(el); reset(nb);
+                        nb.style.animation = 'none';
+                        tabList[activeIndex() + dir].click();
+                    } else {
+                        reset(el); reset(nb);
+                        if (nb) nb.style.animation = '';
+                    }
+                    peek = null; peekDir = 0; busy = false;
+                }, MS);
+            }
+
+            section.addEventListener('touchend', () => {
                 if (!start) return;
                 const s = start; start = null;
-                if (mode !== 'swipe' || !content) return;
-                const el = content;
-                const i = activeIndex();
-                const dir = dx < 0 ? 1 : -1;
-                const next = tabList[i + dir];
+                if (mode !== 'swipe' || !current) return;
                 const speed = Math.abs(dx) / Math.max(1, Date.now() - s.time);
-                const far = Math.abs(dx) > window.innerWidth * 0.22 || (speed > 0.45 && Math.abs(dx) > 40);
-                if (!next || !far) { setX(el, 0, IN_MS); setTimeout(() => clear(el), IN_MS); return; }
-                if (reduceMotion.matches) { clear(el); next.click(); return; }
-                busy = true;
-                el.style.opacity = '0';
-                setX(el, -dir * window.innerWidth * 0.5, OUT_MS);
-                setTimeout(() => {
-                    clear(el);
-                    next.click();   // same path as tapping the tab: switches, updates the URL, keeps the tabs at the top
-                    const incoming = section.querySelector('.tab-content.active');
-                    if (incoming) {
-                        incoming.style.animation = 'none';
-                        incoming.style.opacity = '0';
-                        setX(incoming, dir * window.innerWidth * 0.35, 0);
-                        void incoming.offsetWidth;
-                        incoming.style.opacity = '1';
-                        setX(incoming, 0, IN_MS);
-                        // Leave the fade-in animation off here: turning it back on would replay it from
-                        // transparent, which made the new tab flash right after it slid in
-                        setTimeout(() => { clear(incoming); busy = false; }, IN_MS);
-                    } else busy = false;
-                }, OUT_MS);
-            }
-            section.addEventListener('touchend', finish);
-            section.addEventListener('touchcancel', () => { if (content && mode === 'swipe') { setX(content, 0, IN_MS); const el = content; setTimeout(() => clear(el), IN_MS); } start = null; });
+                const far = Math.abs(dx) > window.innerWidth * 0.3 || (speed > 0.45 && Math.abs(dx) > 40);
+                settle(!!peek && far);
+            });
+            section.addEventListener('touchcancel', () => {
+                if (start && mode === 'swipe' && current) settle(false);
+                start = null;
+            });
         })();
 
         // Nav and hero links: switch tab and scroll down to it
