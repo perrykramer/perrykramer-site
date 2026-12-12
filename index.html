@@ -2665,25 +2665,48 @@
         const tabsAnchor = document.querySelector('.tabs-anchor');
         function jumpToTabs() {
             if (!tabsAnchor) return;
-            const tabsTop = Math.ceil(tabsAnchor.getBoundingClientRect().top + window.scrollY);
-            if (!(window.scrollY > tabsTop)) return;
+            // How far above the top of the screen the tab row's natural spot is (negative = above)
+            const offset = Math.ceil(tabsAnchor.getBoundingClientRect().top);
+            if (offset >= 0) return;
             // The page scrolls smoothly by default; turn that off for this jump (and make sure
             // the browser has applied it) so it doesn't glide up through the page
             const root = document.documentElement;
             root.style.scrollBehavior = 'auto';
             void getComputedStyle(root).scrollBehavior;
-            try { window.scrollTo({ top: tabsTop, behavior: 'instant' }); }
-            catch (e) { window.scrollTo(0, tabsTop); }
+            try { window.scrollBy({ top: offset, behavior: 'instant' }); }
+            catch (e) { window.scrollBy(0, offset); }
             root.style.scrollBehavior = '';
+        }
+
+        // Temporary: open the preview with ?debug to see scroll numbers after each tab switch
+        const scrollDebug = /[?&]debug\b/.test(location.search) ? document.createElement('pre') : null;
+        if (scrollDebug) {
+            scrollDebug.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:9999;margin:0;padding:6px 8px;font:11px/1.35 monospace;background:rgba(0,0,0,.8);color:#fff;border-radius:6px;pointer-events:none;white-space:pre';
+            document.body.appendChild(scrollDebug);
+        }
+        function logScroll(label, lines) {
+            if (!scrollDebug) return;
+            const a = tabsAnchor ? Math.round(tabsAnchor.getBoundingClientRect().top) : 'none';
+            const t = Math.round(document.querySelector('.tabs').getBoundingClientRect().top);
+            lines.push(label + ' y=' + Math.round(window.scrollY) + ' anchor=' + a + ' tabs=' + t + ' h=' + document.documentElement.scrollHeight + ' vh=' + window.innerHeight);
         }
 
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
+                const lines = [];
+                logScroll('before', lines);
                 // Jump while the current (longer) tab is still showing, so the page is tall
                 // enough and the browser has nothing to clamp; then swap the content in place
                 jumpToTabs();
+                logScroll('jumped', lines);
                 goToSection(tab.getAttribute('data-tab'));
                 jumpToTabs();
+                logScroll('swapped', lines);
+                if (scrollDebug) {
+                    scrollDebug.textContent = lines.join('\n');
+                    requestAnimationFrame(() => { logScroll('frame', lines); scrollDebug.textContent = lines.join('\n'); });
+                    setTimeout(() => { logScroll('500ms', lines); scrollDebug.textContent = lines.join('\n'); }, 500);
+                }
             });
         });
 
