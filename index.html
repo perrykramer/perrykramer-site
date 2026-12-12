@@ -3947,7 +3947,7 @@
             // glides to the nearest screen edge (like iPhone AssistiveTouch). The spot is remembered,
             // so the die comes back there after hiding on the hero, and on the next visit.
             const dragDice = (() => {
-                const HOLD_MS = 400, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
+                const HOLD_MS = 250, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
                 const tabRow = document.querySelector('.tabs');
                 const safeProbe = document.createElement('div');
                 safeProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom, 0px)';
