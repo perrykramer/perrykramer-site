@@ -857,8 +857,8 @@
             --nyc-rule: rgba(20, 18, 16, 0.25);
             --nyc-rule-soft: rgba(20, 18, 16, 0.12);
             border-top: 2px solid var(--nyc-ink);
-            /* Scroll position is managed in toggleNycRow; keep Chrome's anchoring out of it
-               so every browser behaves like Safari, which has none. */
+            /* Scroll position is managed in toggleNycRow; keep browser scroll anchoring
+               (Chrome, and newer Safari too) out of it. */
             overflow-anchor: none;
         }
         [data-theme="dark"] .nyc-index {
@@ -1405,6 +1405,11 @@
         }
 
         .tabs-anchor { height: 0; }
+
+        /* Safari's scroll anchoring (like Chrome's) shifts the page when one tab's content is
+           swapped for another, which threw tab switches off by hundreds of pixels on iPhone.
+           Tab switches set the scroll position themselves, so keep anchoring out of this section. */
+        .tabbed-section { overflow-anchor: none; }
 
         /* Tall enough that the tab row can stay stuck at the top even on a short tab */
         .tab-content.active {
@@ -2678,35 +2683,10 @@
             root.style.scrollBehavior = '';
         }
 
-        // Temporary: open the preview with ?debug to see scroll numbers after each tab switch
-        const scrollDebug = /[?&]debug\b/.test(location.search) ? document.createElement('pre') : null;
-        if (scrollDebug) {
-            scrollDebug.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:9999;margin:0;padding:6px 8px;font:11px/1.35 monospace;background:rgba(0,0,0,.8);color:#fff;border-radius:6px;pointer-events:none;white-space:pre';
-            document.body.appendChild(scrollDebug);
-        }
-        function logScroll(label, lines) {
-            if (!scrollDebug) return;
-            const a = tabsAnchor ? Math.round(tabsAnchor.getBoundingClientRect().top) : 'none';
-            const t = Math.round(document.querySelector('.tabs').getBoundingClientRect().top);
-            lines.push(label + ' y=' + Math.round(window.scrollY) + ' anchor=' + a + ' tabs=' + t + ' h=' + document.documentElement.scrollHeight + ' vh=' + window.innerHeight);
-        }
-
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
-                const lines = [];
-                logScroll('before', lines);
-                // Jump while the current (longer) tab is still showing, so the page is tall
-                // enough and the browser has nothing to clamp; then swap the content in place
-                jumpToTabs();
-                logScroll('jumped', lines);
                 goToSection(tab.getAttribute('data-tab'));
                 jumpToTabs();
-                logScroll('swapped', lines);
-                if (scrollDebug) {
-                    scrollDebug.textContent = lines.join('\n');
-                    requestAnimationFrame(() => { logScroll('frame', lines); scrollDebug.textContent = lines.join('\n'); });
-                    setTimeout(() => { logScroll('500ms', lines); scrollDebug.textContent = lines.join('\n'); }, 500);
-                }
             });
         });
 
