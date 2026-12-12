@@ -3947,7 +3947,7 @@
             // glides to the nearest screen edge (like iPhone AssistiveTouch). The spot is remembered,
             // so the die comes back there after hiding on the hero, and on the next visit.
             const dragDice = (() => {
-                const HOLD_MS = 250, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
+                const HOLD_MS = 150, SLOP = 10, M = 12, SPOT_KEY = 'diceSpot';
                 const tabRow = document.querySelector('.tabs');
                 const safeProbe = document.createElement('div');
                 safeProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom, 0px)';
@@ -3988,15 +3988,16 @@
                 }
                 function apply() {
                     if (!phoneQuery.matches) { diceBtn.style.left = diceBtn.style.top = diceBtn.style.right = diceBtn.style.bottom = ''; return; }
-                    if (!spot || state) return;
+                    if (state) return;
+                    if (!spot) { diceBtn.style.left = diceBtn.style.top = diceBtn.style.right = diceBtn.style.bottom = ''; return; }
                     const [x, y] = spotXY(spot, bounds());
                     setXY(x, y);
                 }
 
                 let state = null; // null | 'pending' | 'dragging'
-                let holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
+                let moved = false, holdTimer = 0, startX = 0, startY = 0, grabDX = 0, grabDY = 0, touchId = null, ignoreClickUntil = 0;
                 function pickUp() {
-                    state = 'dragging';
+                    state = 'dragging'; moved = false;
                     const r = diceBtn.getBoundingClientRect();
                     // Measure without the lift's scale so the die doesn't jump under the finger
                     const size = diceBtn.offsetWidth, left = r.left + (r.width - size) / 2, top = r.top + (r.height - size) / 2;
@@ -4019,7 +4020,12 @@
                 }
                 function end(e) {
                     clearTimeout(holdTimer);
-                    if (state === 'dragging') {
+                    if (state === 'dragging' && !moved) {
+                        // Lifted but never moved: a slightly slow tap, so settle back and let the click roll
+                        state = null;
+                        diceBtn.classList.remove('dice-lifted');
+                        apply();
+                    } else if (state === 'dragging') {
                         if (e && e.cancelable) e.preventDefault(); // no click, so no roll
                         ignoreClickUntil = Date.now() + 500;
                         state = null;
@@ -4046,6 +4052,8 @@
                         if (Math.hypot(t.clientX - startX, t.clientY - startY) > SLOP) { clearTimeout(holdTimer); state = null; ignoreClickUntil = Date.now() + 500; }
                         return;
                     }
+                    if (!moved && Math.hypot(t.clientX - startX, t.clientY - startY) < 4) return;
+                    moved = true;
                     const b = bounds();
                     setXY(clamp(t.clientX - grabDX, M / 2, b.maxX + M / 2), clamp(t.clientY - grabDY, M / 2, window.innerHeight - b.size - M / 2));
                 }, { passive: false });
