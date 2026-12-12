@@ -4325,11 +4325,11 @@
 
                 // iOS only shows its prompt for a real tap (a click), not for letting go of a drag.
                 // So after the die has been shaken, and while the phone isn't sending motion, a little
-                // bubble beside the die says "Shake me"; tapping it asks.
+                // bubble beside the die says "tap me to shake!"; tapping it asks.
                 const tip = document.createElement('button');
                 tip.type = 'button';
                 tip.className = 'shake-tip';
-                tip.textContent = 'Shake me';
+                tip.textContent = 'tap me to shake!';
                 tip.hidden = true;
                 document.body.appendChild(tip);
                 function hideTip() { tip.hidden = true; }
