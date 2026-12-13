@@ -107,7 +107,7 @@
         @media (min-width: 769px) and (max-width: 1100px) {
             .nav-right { gap: 1.25rem; }
             .nav-links { gap: 1.1rem; }
-            .nav-links a, .nav-case-academy { font-size: 0.88rem; }
+            .nav-links a, .nav-case-academy, .nav-about { font-size: 0.88rem; }
         }
 
         .nav-case-academy {
@@ -781,6 +781,24 @@
             object-fit: cover;
             display: block;
         }
+
+        /* Project cards with no cover photo show the project's wordmark instead */
+        .work-logo {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: clamp(1.4rem, 3vw, 2rem);
+            letter-spacing: -0.01em;
+            color: #1e3a5f;
+        }
+
+        [data-theme="dark"] .work-logo { color: #ffffff; }
+        .work-logo svg { width: 0.55em; height: 0.55em; }
 
         .work-card:hover .work-cover {
             transform: scale(1.02);
@@ -1898,25 +1916,258 @@
             .dice-icon { animation: none !important; }
             .dice-btn { transition: none !important; }
         }
+
+
+        /* ===== Home photo + About drawer (mockup) ===== */
+        /* The nav sits on top of the photo */
+        body { position: relative; }
+        body > nav {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            z-index: 5;
+            background: transparent;
+            border-bottom: none;
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+        body > nav .logo,
+        body > nav .nav-links a,
+        body > nav .nav-case-academy { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.35); }
+        body > nav .nav-links a { opacity: 0.85; }
+        body > nav .nav-links a:hover { opacity: 1; }
+        body > nav .theme-toggle { background: rgba(0,0,0,0.18); border-color: rgba(255,255,255,0.45); color: #fff; }
+        body > nav .theme-toggle svg { stroke: #fff; }
+
+        .home-photo {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            height: 100svh;
+            min-height: 460px;
+            overflow: hidden;
+            background: #111;
+            color: #fff;
+            touch-action: pan-y;
+        }
+        .home-photo-slides, .home-photo-slide { position: absolute; inset: 0; }
+        .home-photo-slide { opacity: 0; transition: opacity 0.9s ease; }
+        .home-photo-slide.active { opacity: 1; }
+        .home-photo-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .home-photo::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.42) 100%);
+        }
+        .home-photo-next, .home-photo-prev, .home-caption { position: absolute; z-index: 2; }
+        .nav-about, .home-photo-next, .home-photo-prev, .home-caption-line {
+            font: inherit;
+            color: #fff;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .home-photo-next, .home-photo-prev { display: flex; align-items: center; justify-content: center; opacity: 0.75; transition: opacity 0.2s, transform 0.2s; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.45)); }
+        .home-photo-next:hover, .home-photo-prev:hover { opacity: 1; }
+        .home-photo-next svg { display: none; }
+        .home-photo.single .home-photo-next, .home-photo.single .home-photo-prev { display: none; }
+        /* The back caret only shows up once you have moved forward */
+        .home-photo-prev { visibility: hidden; opacity: 0; transition: opacity 0.4s, transform 0.2s, visibility 0s 0.4s; }
+        .home-photo.has-prev .home-photo-prev { visibility: visible; opacity: 0.75; transition: opacity 0.4s, transform 0.2s, visibility 0s; }
+        .home-photo.has-prev .home-photo-prev:hover { opacity: 1; }
+
+        /* Caption: always on, quiet; tap for more */
+        .home-caption { left: 1.75rem; bottom: 1.6rem; max-width: min(460px, calc(100% - 9rem)); }
+        .home-caption-line {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.7rem;
+            font-size: 0.82rem;
+            font-weight: 300;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            text-align: left;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.5);
+            opacity: 0.92;
+        }
+        .home-caption-line:hover { opacity: 1; }
+        .home-caption-line .dash { width: 22px; height: 1px; background: currentColor; flex-shrink: 0; opacity: 0.8; }
+        .home-caption-line .plus { position: relative; width: 9px; height: 9px; flex-shrink: 0; opacity: 0.75; transition: transform 0.3s; }
+        .home-caption-line .plus::before, .home-caption-line .plus::after { content: ''; position: absolute; background: currentColor; }
+        .home-caption-line .plus::before { left: 0; right: 0; top: 4px; height: 1px; }
+        .home-caption-line .plus::after { top: 0; bottom: 0; left: 4px; width: 1px; }
+        .home-caption.open .plus { transform: rotate(45deg); }
+        .home-caption.no-more .plus { display: none; }
+        .home-caption.no-more .home-caption-line { cursor: default; }
+        .home-caption-more {
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            margin-left: calc(22px + 0.7rem);
+            font-size: 0.9rem;
+            line-height: 1.6;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.55);
+            transition: max-height 0.4s ease, opacity 0.3s ease, margin-top 0.3s ease;
+        }
+        .home-caption.open .home-caption-more { max-height: 240px; opacity: 1; margin-top: 0.6rem; }
+        .home-caption-more a { color: #fff; text-underline-offset: 3px; }
+        .home-caption-more p { margin: 0 0 0.35rem; }
+
+        /* Subtle down arrow: scrolls so the tab row sits at the top */
+        .home-scroll-down {
+            position: absolute; z-index: 2; left: 50%; bottom: 1.1rem;
+            transform: translateX(-50%);
+            width: 40px; height: 40px;
+            background: none; border: none; padding: 0; color: #fff; cursor: pointer;
+            opacity: 0.6; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.45));
+            transition: opacity 0.2s;
+            animation: homeNudge 2.8s ease-in-out infinite;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .home-scroll-down:hover { opacity: 1; }
+        .home-scroll-down svg { width: 26px; height: 26px; display: block; margin: auto; }
+        @keyframes homeNudge { 0%, 70%, 100% { transform: translate(-50%, 0); } 82% { transform: translate(-50%, 4px); } }
+
+        /* About sits where the name was and behaves like the other nav links */
+        body > nav .nav-about {
+            font-size: 0.95rem;
+            white-space: nowrap;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.35);
+            opacity: 0.85;
+            transition: opacity 0.2s;
+        }
+        body > nav .nav-about:hover { opacity: 1; }
+        /* Thin chevron on the right edge */
+        .home-photo-next { right: 1rem; top: 50%; transform: translateY(-50%); width: 36px; height: 56px; }
+        .home-photo-next:hover { transform: translateY(-50%) translateX(2px); }
+        .home-photo-next .chev { display: block; width: 26px; height: 26px; }
+        .home-photo-prev { left: 1rem; top: 50%; transform: translateY(-50%); width: 36px; height: 56px; }
+        .home-photo-prev:hover { transform: translateY(-50%) translateX(-2px); }
+        .home-photo-prev svg { display: block; width: 26px; height: 26px; }
+
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+        .about-drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 901;
+            width: min(560px, 92vw);
+            background: var(--bg-primary);
+            box-shadow: 8px 0 40px rgba(0, 0, 0, 0.25);
+            transform: translateX(-102%);
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        body.drawer-open .about-drawer { transform: none; }
+        body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
+        body.drawer-open { overflow: hidden; }
+        .drawer-close {
+            position: sticky;
+            top: 1rem;
+            margin: 1rem 0 0 1rem;
+            z-index: 3;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .drawer-close svg { width: 20px; height: 20px; }
+        .about-drawer .hero {
+            max-width: none;
+            padding: 0.5rem 2rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .about-drawer .hero-text { max-width: none; }
+        .about-drawer .hero h1 { white-space: normal; font-size: 1.9rem; margin-bottom: 1.25rem; }
+        .about-drawer .hero-intro { margin-bottom: 2rem; }
+        /* the hero picture sits at the top of the drawer */
+        .about-drawer .hero-image {
+            order: -1;
+            position: relative;
+            top: auto;
+            right: auto;
+            transform: none;
+            width: 100%;
+            margin: 0 0 1.25rem;
+        }
+        .about-drawer .image-info-overlay { bottom: 14px !important; right: 14px !important; }
+        .about-drawer .image-info-overlay.open { max-width: calc(100% - 28px); }
+        .about-drawer .image-info-overlay .info-text,
+        .about-drawer .image-info-overlay .info-link { white-space: normal; }
+        .about-drawer .image-info-overlay.open {
+            display: block;
+            height: auto;
+            min-height: 32px;
+            padding: 6px 14px 7px 32px;
+            line-height: 1.4;
+        }
+        .about-drawer .image-info-overlay.open .info-icon { position: absolute; top: 0; left: 0; }
+        .drawer-socials {
+            display: flex;
+            gap: 1.1rem;
+            margin-top: 1.75rem;
+        }
+        .drawer-socials a {
+            color: var(--text-secondary);
+            display: inline-flex;
+            transition: color 0.2s, transform 0.2s;
+        }
+        .drawer-socials a:hover { color: var(--text-primary); transform: translateY(-2px); }
+        .drawer-socials svg { width: 22px; height: 22px; }
+
+        @media (max-width: 768px) {
+            body > nav { padding-left: 1rem; padding-right: 1rem; }
+            .home-caption { left: 1.1rem; bottom: 1.2rem; max-width: calc(100% - 5rem); }
+            .home-scroll-down { bottom: 3.3rem; width: 34px; height: 34px; }
+            .home-scroll-down svg { width: 22px; height: 22px; }
+            .home-caption-line { font-size: 0.72rem; letter-spacing: 0.12em; gap: 0.55rem; }
+            .home-caption-line .dash { width: 16px; }
+            .home-caption-more { margin-left: calc(16px + 0.55rem); font-size: 0.85rem; }
+            .home-photo-next { right: 0.4rem; width: 28px; height: 44px; }
+            .home-photo-next .chev { width: 20px; height: 20px; }
+            .home-photo-prev { left: 0.4rem; width: 28px; height: 44px; }
+            .home-photo-prev svg { width: 20px; height: 20px; }
+            .about-drawer .hero { padding: 0.5rem 1.25rem 2rem; }
+            .about-drawer .hero-image { max-width: none; margin: 0 0 1rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .home-photo-slide, .about-drawer, .drawer-backdrop, .home-caption-more { transition: none; }
+            .home-scroll-down { animation: none; }
+        }
     </style>
 </head>
 <body>
     <nav>
-        <a href="#" class="logo">Perry Kramer</a>
+        <button class="nav-about" id="aboutBtn" type="button" aria-controls="aboutDrawer" aria-expanded="false">About</button>
         <div class="nav-right">
-            <a href="/case-academy" class="nav-case-academy">
-                Case Academy
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M7 17L17 7M17 7H9M17 7V15" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </a>
             <ul class="nav-links">
                 <li><a href="/bookshelf" class="tab-link" data-tab="bookshelf">Bookshelf</a></li>
                 <li><a href="/writing-and-projects" class="tab-link" data-tab="writing-and-projects">Writing &amp; Projects</a></li>
                 <li><a href="/mental-models" class="tab-link" data-tab="mental-models">Mental Models</a></li>
                 <li><a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a></li>
                 <li><a href="/nyc-top-3s" class="tab-link" data-tab="nyc-top-3s">NYC Top 3's</a></li>
-                <li><a href="#contact">Contact</a></li>
+                <li><a href="mailto:perrykramer51@gmail.com">Contact</a></li>
             </ul>
             <button class="theme-toggle" aria-label="Toggle dark mode">
                 <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1930,57 +2181,79 @@
         </div>
     </nav>
 
-    <section class="hero">
-        <div class="hero-text">
-            <h1>Notes on thinking, work, life, and travel</h1>
-            <div class="hero-intro">
-                <div style="margin-bottom: 1.5rem;">
-                    <p class="hero-section-label">Currently</p>
-                    <div class="hero-border-left">
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at Ambrook</p>
-                        </div>
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Living in NYC, exploring neighborhoods and restaurants</p>
-                            <a href="#nyc-top-3s" class="tab-link hero-link" data-tab="nyc-top-3s">→ <span>NYC top 3's</span></a>
-                        </div>
-                        <div>
-                            <p class="hero-text-primary">Reading about economics and writing about mental models</p>
-                            <a href="#mental-models" class="tab-link hero-link" data-tab="mental-models">→ <span>Mental models I use to think clearly</span></a>
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <p class="hero-section-label">Previously</p>
-                    <div class="hero-border-left">
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Studied math and entrepreneurship, played lacrosse at W&L</p>
-                            <a href="https://perrykramer.substack.com/p/the-house-on-the-hill?r=1ov2km&utm_campaign=post&utm_medium=web" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>... and met Aleks and Alex while trespassing on their property</span></a>
-                        </div>
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Visited 12 countries in 12 weeks with everything in a backpack</p>
-                            <a href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post-expanded-share&utm_medium=post%20viewer" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Check out my travel blog, Where's Perry</span></a>
-                        </div>
-                        <div>
-                            <p class="hero-text-primary">Helped students with coursework and consulting recruiting</p>
-                            <a href="case-academy/" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Sign up now for my free consulting recruiting newsletter!</span></a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <a href="mailto:perrykramer51@gmail.com" class="cta-link">Get in touch</a>
-        </div>
-        <div class="hero-image">
-            <img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light">
-            <img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark">
-            <div class="image-info-overlay" role="button" tabindex="0" aria-expanded="false">
-                <span class="info-icon">i</span>
-                <span class="info-text info-text-light">On top of Mont St. Victoire in Provence, France</span>
-                <span class="info-text info-text-dark">Camping under the stars in White Desert National Park, Egypt</span>
-                <a class="info-link" href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>
-            </div>
+    <!-- Home: one big photo. About opens the left drawer with the old hero. -->
+    <section class="home-photo" id="homePhoto" aria-roledescription="carousel" aria-label="Photos">
+        <div class="home-photo-slides" id="homePhotoSlides"></div>
+        <button class="home-photo-prev" id="homePhotoPrev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="home-photo-next" id="homePhotoNext" type="button" aria-label="Next photo"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="home-scroll-down" id="homeScrollDown" type="button" aria-label="Scroll down to the tabs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+        <div class="home-caption" id="homeCaption">
+            <button class="home-caption-line" id="homeCaptionBtn" type="button" aria-expanded="false" aria-controls="homeCaptionMore"><span class="dash" aria-hidden="true"></span><span id="homeCaptionText"></span><span class="plus" aria-hidden="true"></span></button>
+            <div class="home-caption-more" id="homeCaptionMore"></div>
         </div>
     </section>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="about-drawer" id="aboutDrawer" aria-label="About me and contact" aria-hidden="true" inert>
+        <button class="drawer-close" id="drawerClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <section class="hero">
+            <div class="hero-text">
+                <h1>Notes on thinking, work, life, and travel</h1>
+                <div class="hero-intro">
+                    <div style="margin-bottom: 1.5rem;">
+                        <p class="hero-section-label">Currently</p>
+                        <div class="hero-border-left">
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at Ambrook</p>
+                            </div>
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Living in NYC, exploring neighborhoods and restaurants</p>
+                                <a href="#nyc-top-3s" class="tab-link hero-link" data-tab="nyc-top-3s">→ <span>NYC top 3's</span></a>
+                            </div>
+                            <div>
+                                <p class="hero-text-primary">Reading about economics and writing about mental models</p>
+                                <a href="#mental-models" class="tab-link hero-link" data-tab="mental-models">→ <span>Mental models I use to think clearly</span></a>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="hero-section-label">Previously</p>
+                        <div class="hero-border-left">
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Studied math and entrepreneurship, played lacrosse at W&L</p>
+                                <a href="https://perrykramer.substack.com/p/the-house-on-the-hill?r=1ov2km&utm_campaign=post&utm_medium=web" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>... and met Aleks and Alex while trespassing on their property</span></a>
+                            </div>
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Visited 12 countries in 12 weeks with everything in a backpack</p>
+                                <a href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post-expanded-share&utm_medium=post%20viewer" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Check out my travel blog, Where's Perry</span></a>
+                            </div>
+                            <div>
+                                <p class="hero-text-primary">Helped students with coursework and consulting recruiting</p>
+                                <a href="case-academy/" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Sign up now for my free consulting recruiting newsletter!</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <a href="mailto:perrykramer51@gmail.com" class="cta-link">Get in touch</a>
+                <div class="drawer-socials">
+                    <a href="https://www.linkedin.com/in/perry-kramer/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a>
+                    <a href="https://www.instagram.com/perrykramer/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1" fill="currentColor" stroke="none"/></svg></a>
+                    <a href="https://perrykramer.substack.com/" target="_blank" rel="noopener noreferrer" aria-label="Substack"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.54 8.25H1.46V5.42h21.08v2.83zM1.46 10.85V24L12 18.11 22.54 24V10.85H1.46zM22.54 0H1.46v2.83h21.08V0z"/></svg></a>
+                    <a href="mailto:perrykramer51@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M3 6l9 7 9-7"/></svg></a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light">
+                <img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark">
+                <div class="image-info-overlay" role="button" tabindex="0" aria-expanded="false">
+                    <span class="info-icon">i</span>
+                    <span class="info-text info-text-light">On top of Mont St. Victoire in Provence, France</span>
+                    <span class="info-text info-text-dark">Camping under the stars in White Desert National Park, Egypt</span>
+                    <a class="info-link" href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>
+                </div>
+            </div>
+        </section>
+    </aside>
 
     <!--
     ==========================================
@@ -3648,7 +3921,7 @@
         };
         // ---------- Writing & Projects ----------
         // Newest first. type 'essay' links to Substack; type 'video' takes a YouTube id
-        // and uses YouTube's own thumbnail.
+        // and uses YouTube's own thumbnail; type 'project' links to a page on this site.
         const workItems = [
             {
                 type: 'essay',
@@ -3670,7 +3943,9 @@
             // when the page loads. Typing a title here overrides that.
             { type: 'video', youtubeId: 'SeXYOJhNNCM', title: '', subtitle: '', date: '' },
             { type: 'video', youtubeId: 'ldP_-n7ODiE', title: '', subtitle: '', date: '' },
-            { type: 'video', youtubeId: 'w7BBOw-R8P4', title: '', subtitle: '', date: '' }
+            { type: 'video', youtubeId: 'w7BBOw-R8P4', title: '', subtitle: '', date: '' },
+            // Projects: link to a page on this site. With no image, the card shows the title as a wordmark.
+            { type: 'project', title: 'Case Academy', subtitle: '', date: '', url: '/case-academy' }
         ];
 
         (function renderWork() {
@@ -3679,17 +3954,23 @@
             const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             grid.innerHTML = workItems.map(item => {
                 const isVideo = item.type === 'video';
+                const isProject = item.type === 'project';
                 const url = isVideo ? `https://www.youtube.com/watch?v=${item.youtubeId}` : item.url;
                 const image = isVideo ? `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg` : item.image;
-                const label = isVideo ? 'Video' : "Essay · Where's Perry";
+                const label = isVideo ? 'Video' : isProject ? 'Project' : "Essay · Where's Perry";
+                const arrow = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                const cover = image
+                    ? `<img src="${esc(image)}" alt="" decoding="async">`
+                    : `<div class="work-logo">${esc(item.title)}${arrow}</div>`;
+                const target = isProject ? '' : ' target="_blank" rel="noopener noreferrer"';
                 const play = isVideo
                     ? '<span class="work-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>'
                     : '';
                 const meta = item.date ? `${label} · ${esc(item.date)}` : label;
                 const title = item.title || (isVideo ? 'Watch on YouTube' : '');
                 return `
-                    <a class="work-card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
-                        <div class="work-cover"><img src="${esc(image)}" alt="" decoding="async">${play}</div>
+                    <a class="work-card" href="${esc(url)}"${target}>
+                        <div class="work-cover">${cover}${play}</div>
                         <div class="work-meta">${meta}</div>
                         <div class="work-title"${isVideo && !item.title ? ` data-yt="${esc(item.youtubeId)}"` : ''}>${esc(title)}</div>
                         ${item.subtitle ? `<div class="work-subtitle">${esc(item.subtitle)}</div>` : ''}
@@ -4078,12 +4359,17 @@
                 } else if (tabId === 'writing-and-projects') {
                     // A random essay or video: its cover, title and subtitle, and a link out to it
                     const src = item.querySelector('.work-cover img');
-                    const img = document.createElement('img');
                     const wrap = document.createElement('div');
                     wrap.className = 'work-art';
-                    img.src = src.currentSrc || src.src;
-                    img.alt = '';
-                    wrap.appendChild(img);
+                    if (src) {
+                        const img = document.createElement('img');
+                        img.src = src.currentSrc || src.src;
+                        img.alt = '';
+                        wrap.appendChild(img);
+                    } else {
+                        const logo = item.querySelector('.work-logo');
+                        if (logo) wrap.appendChild(logo.cloneNode(true));
+                    }
                     const play = item.querySelector('.work-play');
                     if (play) wrap.appendChild(play.cloneNode(true));
                     diceVisual.appendChild(wrap);
@@ -4092,7 +4378,10 @@
                     diceSub.textContent = sub ? sub.textContent : '';
                     const isVideo = /youtube\.com/.test(item.href);
                     diceLink.href = item.href;
-                    diceLink.textContent = isVideo ? 'Watch on YouTube ↗︎' : 'Read on Substack ↗︎';
+                    const isSubstack = /substack\.com/.test(item.href);
+                    diceLink.textContent = isVideo ? 'Watch on YouTube ↗︎'
+                        : isSubstack ? 'Read on Substack ↗︎'
+                        : diceTitle.textContent + ' ↗︎';
                     diceLink.hidden = false;
                 } else if (tabId === 'nyc-top-3s') {
                     // A random spot: photo, name and neighbourhood, then its description, Get and Go
@@ -4848,6 +5137,108 @@
                     }
                 }
             }, true);
+        })();
+
+        // ===== Home photo + About drawer (mockup) =====
+        (function () {
+            // Placeholder photos until Perry picks his own. Captions and "more" are only words already on the site
+            // (Adventures captions, the old hero caption + its Substack link). Never write new copy here.
+            const HOME_PHOTOS = [
+                { src: 'images/home/Three Color Beaches.jpg', caption: 'Three Color Beaches', more: '<a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a>' },
+                { src: 'images/home/Mont St Victoire.jpg', caption: 'On top of Mont St. Victoire in Provence, France', more: '<a href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>' },
+                { src: 'images/home/Mt Fuji.jpg', caption: 'Mt Fuji', more: '<a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a>' },
+                { src: 'images/home/Cliff in Bali.jpg', caption: 'Cliff in Bali', more: '<a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a>' }
+            ];
+            const box = document.getElementById('homePhoto');
+            if (!box) return;
+
+            const slidesEl = document.getElementById('homePhotoSlides');
+            const cap = document.getElementById('homeCaption');
+            const capBtn = document.getElementById('homeCaptionBtn');
+            const capText = document.getElementById('homeCaptionText');
+            const capMore = document.getElementById('homeCaptionMore');
+            const nav = document.querySelector('nav');
+
+            const setNavH = () => document.documentElement.style.setProperty('--nav-h', (nav ? nav.offsetHeight : 0) + 'px');
+            setNavH();
+            window.addEventListener('resize', setNavH);
+
+            const slides = HOME_PHOTOS.map((p, i) => {
+                const d = document.createElement('div');
+                d.className = 'home-photo-slide';
+                const img = document.createElement('img');
+                img.alt = p.caption || '';
+                img.decoding = 'async';
+                if (i === 0) { img.src = p.src; img.fetchPriority = 'high'; } else img.dataset.src = p.src;
+                d.appendChild(img);
+                slidesEl.appendChild(d);
+                return d;
+            });
+            box.classList.toggle('single', slides.length < 2);
+
+            function setCaptionOpen(open) {
+                cap.classList.toggle('open', open);
+                capBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+            let current = 0;
+            function show(i) {
+                if (i !== current) box.classList.add('has-prev');
+                current = (i + slides.length) % slides.length;
+                slides.forEach((s, k) => s.classList.toggle('active', k === current));
+                [current, (current + 1) % slides.length].forEach(k => {
+                    const img = slides[k].querySelector('img');
+                    if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+                });
+                const p = HOME_PHOTOS[current];
+                setCaptionOpen(false);
+                capText.textContent = p.caption || '';
+                capMore.innerHTML = p.more || '';
+                cap.hidden = !p.caption;
+                cap.classList.toggle('no-more', !p.more);
+                capMore.querySelectorAll('.tab-link').forEach(a => a.addEventListener('click', e => {
+                    e.preventDefault();
+                    goToSection(a.getAttribute('data-tab'), { scroll: true });
+                }));
+            }
+            show(0);
+            capBtn.addEventListener('click', () => { if (HOME_PHOTOS[current].more) setCaptionOpen(!cap.classList.contains('open')); });
+            document.getElementById('homePhotoNext').addEventListener('click', () => show(current + 1));
+            document.getElementById('homePhotoPrev').addEventListener('click', () => show(current - 1));
+            document.getElementById('homeScrollDown').addEventListener('click', () => {
+                const anchor = document.querySelector('.tabs-anchor') || document.querySelector('.tabbed-section');
+                window.scrollTo({ top: anchor.getBoundingClientRect().top + window.scrollY, behavior: 'smooth' });
+            });
+
+            let sx = null, sy = null;
+            box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+            box.addEventListener('touchend', e => {
+                if (sx === null) return;
+                const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current + (dx < 0 ? 1 : -1));
+                sx = null;
+            });
+
+            const drawer = document.getElementById('aboutDrawer');
+            const aboutBtn = document.getElementById('aboutBtn');
+            function setDrawer(open) {
+                document.body.classList.toggle('drawer-open', open);
+                drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+                if (open) drawer.removeAttribute('inert'); else drawer.setAttribute('inert', '');
+                aboutBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) document.getElementById('drawerClose').focus({ preventScroll: true });
+            }
+            aboutBtn.addEventListener('click', () => setDrawer(true));
+            document.getElementById('drawerClose').addEventListener('click', () => setDrawer(false));
+            document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
+            drawer.querySelectorAll('.tab-link').forEach(a => a.addEventListener('click', () => setDrawer(false)));
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) setDrawer(false);
+                else if (!document.body.classList.contains('drawer-open') && window.scrollY < box.offsetHeight / 2 &&
+                         !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || '')) && !e.metaKey && !e.ctrlKey) {
+                    if (e.key === 'ArrowRight') show(current + 1);
+                    if (e.key === 'ArrowLeft') show(current - 1);
+                }
+            });
         })();
     </script>
 </body>
