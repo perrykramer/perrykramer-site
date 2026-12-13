@@ -1878,6 +1878,196 @@
             .dice-icon { animation: none !important; }
             .dice-btn { transition: none !important; }
         }
+
+        /* ===== Home photo + About drawer (mockup) ===== */
+        .home-photo {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - var(--nav-h, 100px));
+            height: calc(100svh - var(--nav-h, 100px));
+            min-height: 420px;
+            overflow: hidden;
+            background: #111;
+            color: #fff;
+            touch-action: pan-y;
+        }
+        .home-photo-slides, .home-photo-slide { position: absolute; inset: 0; }
+        .home-photo-slide {
+            opacity: 0;
+            transition: opacity 0.9s ease;
+        }
+        .home-photo-slide.active { opacity: 1; }
+        .home-photo-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        /* soft shade at the top and bottom so the button, number and caption stay readable */
+        .home-photo::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 72%, rgba(0,0,0,0.45) 100%);
+        }
+        .about-btn, .home-photo-count, .home-photo-next, .home-photo-caption { position: absolute; z-index: 2; }
+        .about-btn {
+            top: 1.5rem;
+            left: 1.5rem;
+            font: inherit;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.32);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: 999px;
+            padding: 0.6rem 1.2rem;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+        .about-btn:hover { background: rgba(0, 0, 0, 0.5); transform: translateY(-1px); }
+        .home-photo-count {
+            top: 1.75rem;
+            right: 1.75rem;
+            font-size: 0.85rem;
+            letter-spacing: 0.12em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 1px 6px rgba(0,0,0,0.5);
+        }
+        .home-photo-next {
+            right: 1.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            background: rgba(0, 0, 0, 0.28);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+        .home-photo-next:hover { background: rgba(0, 0, 0, 0.5); transform: translateY(-50%) translateX(2px); }
+        .home-photo-next svg { width: 24px; height: 24px; }
+        .home-photo-caption {
+            left: 1.75rem;
+            right: 6rem;
+            bottom: 1.5rem;
+            margin: 0;
+            font-size: 1rem;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+        }
+        .home-photo-caption:empty { display: none; }
+        .home-photo.single .home-photo-next,
+        .home-photo.single .home-photo-count { display: none; }
+
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+        .about-drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 901;
+            width: min(560px, 92vw);
+            background: var(--bg-primary);
+            box-shadow: 8px 0 40px rgba(0, 0, 0, 0.25);
+            transform: translateX(-102%);
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        body.drawer-open .about-drawer { transform: none; }
+        body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
+        body.drawer-open { overflow: hidden; }
+        .drawer-close {
+            position: sticky;
+            top: 1rem;
+            margin: 1rem 0 0 1rem;
+            z-index: 3;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .drawer-close svg { width: 20px; height: 20px; }
+        .about-drawer .hero {
+            max-width: none;
+            padding: 0.5rem 2rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .about-drawer .hero-text { max-width: none; }
+        .about-drawer .hero h1 { white-space: normal; font-size: 1.9rem; margin-bottom: 1.25rem; }
+        .about-drawer .hero-intro { margin-bottom: 2rem; }
+        /* the hero picture sits at the top of the drawer */
+        .about-drawer .hero-image {
+            order: -1;
+            position: relative;
+            top: auto;
+            right: auto;
+            transform: none;
+            width: 100%;
+            margin: 0 0 1.25rem;
+        }
+        .about-drawer .image-info-overlay { bottom: 14px !important; right: 14px !important; }
+        .about-drawer .image-info-overlay.open { max-width: calc(100% - 28px); }
+        .about-drawer .image-info-overlay .info-text,
+        .about-drawer .image-info-overlay .info-link { white-space: normal; }
+        .about-drawer .image-info-overlay.open {
+            display: block;
+            height: auto;
+            min-height: 32px;
+            padding: 6px 14px 7px 32px;
+            line-height: 1.4;
+        }
+        .about-drawer .image-info-overlay.open .info-icon { position: absolute; top: 0; left: 0; }
+        .drawer-socials {
+            display: flex;
+            gap: 1.1rem;
+            margin-top: 1.75rem;
+        }
+        .drawer-socials a {
+            color: var(--text-secondary);
+            display: inline-flex;
+            transition: color 0.2s, transform 0.2s;
+        }
+        .drawer-socials a:hover { color: var(--text-primary); transform: translateY(-2px); }
+        .drawer-socials svg { width: 22px; height: 22px; }
+
+        @media (max-width: 768px) {
+            .about-btn { top: 1rem; left: 1rem; font-size: 0.85rem; padding: 0.5rem 1rem; }
+            .home-photo-count { top: 1.25rem; right: 1.1rem; }
+            .home-photo-next { right: 0.75rem; width: 44px; height: 44px; }
+            .home-photo-caption { left: 1.1rem; right: 4.5rem; bottom: 1.1rem; font-size: 0.9rem; }
+            .about-drawer .hero { padding: 0.5rem 1.25rem 2rem; }
+            .about-drawer .hero-image { max-width: none; margin: 0 0 1rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .home-photo-slide, .about-drawer, .drawer-backdrop { transition: none; }
+        }
     </style>
 </head>
 <body>
@@ -1896,7 +2086,7 @@
                 <li><a href="/mental-models" class="tab-link" data-tab="mental-models">Mental Models</a></li>
                 <li><a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a></li>
                 <li><a href="/nyc-top-3s" class="tab-link" data-tab="nyc-top-3s">NYC Top 3's</a></li>
-                <li><a href="#contact">Contact</a></li>
+                <li><a href="#contact" class="open-about">Contact</a></li>
             </ul>
             <button class="theme-toggle" aria-label="Toggle dark mode">
                 <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1910,57 +2100,76 @@
         </div>
     </nav>
 
-    <section class="hero">
-        <div class="hero-text">
-            <h1>Notes on thinking, work, life, and travel</h1>
-            <div class="hero-intro">
-                <div style="margin-bottom: 1.5rem;">
-                    <p class="hero-section-label">Currently</p>
-                    <div class="hero-border-left">
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at Ambrook</p>
-                        </div>
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Living in NYC, exploring neighborhoods and restaurants</p>
-                            <a href="#nyc-top-3s" class="tab-link hero-link" data-tab="nyc-top-3s">→ <span>NYC top 3's</span></a>
-                        </div>
-                        <div>
-                            <p class="hero-text-primary">Reading about economics and writing about mental models</p>
-                            <a href="#mental-models" class="tab-link hero-link" data-tab="mental-models">→ <span>Mental models I use to think clearly</span></a>
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <p class="hero-section-label">Previously</p>
-                    <div class="hero-border-left">
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Studied math and entrepreneurship, played lacrosse at W&L</p>
-                            <a href="https://perrykramer.substack.com/p/the-house-on-the-hill?r=1ov2km&utm_campaign=post&utm_medium=web" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>... and met Aleks and Alex while trespassing on their property</span></a>
-                        </div>
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Visited 12 countries in 12 weeks with everything in a backpack</p>
-                            <a href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post-expanded-share&utm_medium=post%20viewer" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Check out my travel blog, Where's Perry</span></a>
-                        </div>
-                        <div>
-                            <p class="hero-text-primary">Helped students with coursework and consulting recruiting</p>
-                            <a href="case-academy/" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Sign up now for my free consulting recruiting newsletter!</span></a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <a href="mailto:perrykramer51@gmail.com" class="cta-link">Get in touch</a>
-        </div>
-        <div class="hero-image">
-            <img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light">
-            <img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark">
-            <div class="image-info-overlay" role="button" tabindex="0" aria-expanded="false">
-                <span class="info-icon">i</span>
-                <span class="info-text info-text-light">On top of Mont St. Victoire in Provence, France</span>
-                <span class="info-text info-text-dark">Camping under the stars in White Desert National Park, Egypt</span>
-                <a class="info-link" href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>
-            </div>
-        </div>
+    <!-- Home: one big photo. About Me / Contact opens the left drawer with the old hero. -->
+    <section class="home-photo" id="homePhoto" aria-roledescription="carousel" aria-label="Photos">
+        <div class="home-photo-slides" id="homePhotoSlides"></div>
+        <button class="about-btn" id="aboutBtn" type="button" aria-controls="aboutDrawer" aria-expanded="false">About Me / Contact</button>
+        <div class="home-photo-count" id="homePhotoCount" aria-live="polite"></div>
+        <button class="home-photo-next" id="homePhotoNext" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <p class="home-photo-caption" id="homePhotoCaption"></p>
     </section>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="about-drawer" id="aboutDrawer" aria-label="About me and contact" aria-hidden="true" inert>
+        <button class="drawer-close" id="drawerClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <section class="hero">
+            <div class="hero-text">
+                <h1>Notes on thinking, work, life, and travel</h1>
+                <div class="hero-intro">
+                    <div style="margin-bottom: 1.5rem;">
+                        <p class="hero-section-label">Currently</p>
+                        <div class="hero-border-left">
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at Ambrook</p>
+                            </div>
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Living in NYC, exploring neighborhoods and restaurants</p>
+                                <a href="#nyc-top-3s" class="tab-link hero-link" data-tab="nyc-top-3s">→ <span>NYC top 3's</span></a>
+                            </div>
+                            <div>
+                                <p class="hero-text-primary">Reading about economics and writing about mental models</p>
+                                <a href="#mental-models" class="tab-link hero-link" data-tab="mental-models">→ <span>Mental models I use to think clearly</span></a>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="hero-section-label">Previously</p>
+                        <div class="hero-border-left">
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Studied math and entrepreneurship, played lacrosse at W&L</p>
+                                <a href="https://perrykramer.substack.com/p/the-house-on-the-hill?r=1ov2km&utm_campaign=post&utm_medium=web" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>... and met Aleks and Alex while trespassing on their property</span></a>
+                            </div>
+                            <div style="margin-bottom: 0.75rem;">
+                                <p class="hero-text-primary">Visited 12 countries in 12 weeks with everything in a backpack</p>
+                                <a href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post-expanded-share&utm_medium=post%20viewer" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Check out my travel blog, Where's Perry</span></a>
+                            </div>
+                            <div>
+                                <p class="hero-text-primary">Helped students with coursework and consulting recruiting</p>
+                                <a href="case-academy/" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Sign up now for my free consulting recruiting newsletter!</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <a href="mailto:perrykramer51@gmail.com" class="cta-link">Get in touch</a>
+                <div class="drawer-socials">
+                    <a href="https://www.linkedin.com/in/perry-kramer/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a>
+                    <a href="https://www.instagram.com/perrykramer/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1" fill="currentColor" stroke="none"/></svg></a>
+                    <a href="https://perrykramer.substack.com/" target="_blank" rel="noopener noreferrer" aria-label="Substack"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.54 8.25H1.46V5.42h21.08v2.83zM1.46 10.85V24L12 18.11 22.54 24V10.85H1.46zM22.54 0H1.46v2.83h21.08V0z"/></svg></a>
+                    <a href="mailto:perrykramer51@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M3 6l9 7 9-7"/></svg></a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light">
+                <img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark">
+                <div class="image-info-overlay" role="button" tabindex="0" aria-expanded="false">
+                    <span class="info-icon">i</span>
+                    <span class="info-text info-text-light">On top of Mont St. Victoire in Provence, France</span>
+                    <span class="info-text info-text-dark">Camping under the stars in White Desert National Park, Egypt</span>
+                    <a class="info-link" href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>
+                </div>
+            </div>
+        </section>
+    </aside>
 
     <!--
     ==========================================
@@ -4828,6 +5037,89 @@
                     }
                 }
             }, true);
+        })();
+
+        // ===== Home photo + About drawer (mockup) =====
+        (function () {
+            // Placeholder photos from Adventures until Perry picks his own. Captions blank or Perry's own words only.
+            const HOME_PHOTOS = [
+                { src: 'images/home/Three Color Beaches.jpg', caption: '' },
+                { src: 'images/home/Mt Fuji.jpg', caption: '' },
+                { src: 'images/home/Cliff in Bali.jpg', caption: '' }
+            ];
+            const box = document.getElementById('homePhoto');
+            if (!box) return;
+            const slidesEl = document.getElementById('homePhotoSlides');
+            const countEl = document.getElementById('homePhotoCount');
+            const captionEl = document.getElementById('homePhotoCaption');
+            const nav = document.querySelector('nav');
+
+            // Photo fills the screen below the nav
+            const setNavH = () => document.documentElement.style.setProperty('--nav-h', (nav ? nav.offsetHeight : 0) + 'px');
+            setNavH();
+            window.addEventListener('resize', setNavH);
+
+            const slides = HOME_PHOTOS.map((p, i) => {
+                const d = document.createElement('div');
+                d.className = 'home-photo-slide';
+                const img = document.createElement('img');
+                img.alt = p.caption || '';
+                img.decoding = 'async';
+                if (i === 0) { img.src = p.src; img.fetchPriority = 'high'; } else img.dataset.src = p.src;
+                d.appendChild(img);
+                slidesEl.appendChild(d);
+                return d;
+            });
+            box.classList.toggle('single', slides.length < 2);
+            let current = 0;
+            function show(i) {
+                current = (i + slides.length) % slides.length;
+                slides.forEach((s, k) => s.classList.toggle('active', k === current));
+                // load this one and the next one
+                [current, (current + 1) % slides.length].forEach(k => {
+                    const img = slides[k].querySelector('img');
+                    if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+                });
+                countEl.textContent = (current + 1) + ' / ' + slides.length;
+                captionEl.textContent = HOME_PHOTOS[current].caption || '';
+            }
+            show(0);
+            document.getElementById('homePhotoNext').addEventListener('click', () => show(current + 1));
+
+            // Swipe on phones
+            let sx = null, sy = null;
+            box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+            box.addEventListener('touchend', e => {
+                if (sx === null) return;
+                const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current + (dx < 0 ? 1 : -1));
+                sx = null;
+            });
+
+            // Drawer
+            const drawer = document.getElementById('aboutDrawer');
+            const aboutBtn = document.getElementById('aboutBtn');
+            function setDrawer(open) {
+                document.body.classList.toggle('drawer-open', open);
+                drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+                if (open) drawer.removeAttribute('inert'); else drawer.setAttribute('inert', '');
+                aboutBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) document.getElementById('drawerClose').focus({ preventScroll: true });
+            }
+            aboutBtn.addEventListener('click', () => setDrawer(true));
+            document.querySelectorAll('.open-about').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setDrawer(true); }));
+            document.getElementById('drawerClose').addEventListener('click', () => { setDrawer(false); aboutBtn.focus({ preventScroll: true }); });
+            document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
+            // Links to tabs (NYC top 3's, Mental models) close the drawer on the way
+            drawer.querySelectorAll('.tab-link').forEach(a => a.addEventListener('click', () => setDrawer(false)));
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) setDrawer(false);
+                else if (!document.body.classList.contains('drawer-open') && window.scrollY < box.offsetHeight / 2 &&
+                         !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || '')) && !e.metaKey && !e.ctrlKey) {
+                    if (e.key === 'ArrowRight') show(current + 1);
+                    if (e.key === 'ArrowLeft') show(current - 1);
+                }
+            });
         })();
     </script>
 </body>
