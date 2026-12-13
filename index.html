@@ -1917,7 +1917,7 @@
             .dice-btn { transition: none !important; }
         }
 
-        /* ===== Phone hero layout options (mockup: ?m=a|b|c) ===== */
+        /* ===== Phone hero layout options (mockup: ?m=a|b|c|d) ===== */
         @media (max-width: 768px) {
             .hero { padding-top: 1.5rem; }
             .hero h1 { margin-bottom: 0.75rem; }
@@ -1952,6 +1952,11 @@
             .m-c .hero-intro { order: 3; }
             .m-c .cta-link { order: 4; align-self: flex-start; }
             .m-c .image-info-overlay { bottom: 14px !important; right: 14px !important; }
+
+            /* D: like C, but the real photo with no watercolor edges */
+            .m-d .hero-image { height: auto; aspect-ratio: 16 / 9; margin-top: 0.5rem; }
+            .m-d .hero-image img { transform: none; object-position: center 40%; }
+            .m-d .hero-img-dark { height: 100%; }
         }
     </style>
 </head>
@@ -4915,10 +4920,18 @@
             }, true);
         })();
 
-        // Mockup only: ?m=a|b|c picks the phone hero layout
+        // Mockup only: ?m=a|b|c|d picks the phone hero layout
         (function () {
             const m = (new URLSearchParams(location.search).get('m') || 'a').toLowerCase();
-            document.body.classList.add('m-' + (/^[abc]$/.test(m) ? m : 'a'));
+            document.body.classList.add('m-' + (/^[abcd]$/.test(m) ? m : 'a'));
+            if (m === 'd') {
+                document.body.classList.add('m-c');
+                if (window.matchMedia('(max-width: 768px)').matches) {
+                    const light = document.querySelector('.hero-img-light'), dark = document.querySelector('.hero-img-dark');
+                    if (light) light.src = 'images/site-pics/Mont St Victoire.jpg';
+                    if (dark) dark.src = 'images/site-pics/Nighttime Fire.jpg';
+                }
+            }
         })();
     </script>
 </body>
