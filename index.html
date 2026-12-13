@@ -1916,6 +1916,43 @@
             .dice-icon { animation: none !important; }
             .dice-btn { transition: none !important; }
         }
+
+        /* ===== Phone hero layout options (mockup: ?m=a|b|c) ===== */
+        @media (max-width: 768px) {
+            .hero { padding-top: 1.5rem; }
+            .hero h1 { margin-bottom: 0.75rem; }
+
+            /* A: photo first, then everything else */
+            .m-a .hero { display: flex; flex-direction: column; padding-top: 0.5rem; }
+            .m-a .hero-image { order: -1; margin: 0 auto 0.5rem; max-width: 420px; }
+
+            /* B: smaller photo tucked beside the headline */
+            .m-b .hero { display: grid; grid-template-columns: 1fr 50%; column-gap: 0.25rem; align-items: center; }
+            .m-b .hero-text { display: contents; }
+            .m-b .hero h1 { grid-column: 1; grid-row: 1; font-size: 1.6rem; line-height: 1.25; margin: 0; }
+            .m-b .hero-image { grid-column: 2; grid-row: 1; margin: 0; max-width: none; }
+            .m-b .hero-intro, .m-b .cta-link { grid-column: 1 / -1; }
+            .m-b .hero-intro { margin-top: 1.25rem; }
+            .m-b .cta-link { justify-self: start; }
+            .m-b .image-info-overlay { bottom: 8px !important; right: 4px !important; }
+
+            /* C: headline, then the photo edge to edge as a banner, then the rest */
+            .m-c .hero { display: flex; flex-direction: column; }
+            .m-c .hero-text { display: contents; }
+            .m-c .hero-image {
+                order: 2;
+                width: calc(100% + 1rem);
+                max-width: none;
+                margin: 0.25rem -0.5rem 1.5rem;
+                height: 230px;
+                overflow: hidden !important;
+            }
+            .m-c .hero-image img { height: 100%; object-fit: cover; transform: scale(1.32); }
+            .m-c .hero h1 { order: 1; }
+            .m-c .hero-intro { order: 3; }
+            .m-c .cta-link { order: 4; align-self: flex-start; }
+            .m-c .image-info-overlay { bottom: 14px !important; right: 14px !important; }
+        }
     </style>
 </head>
 <body>
@@ -4876,6 +4913,12 @@
                     }
                 }
             }, true);
+        })();
+
+        // Mockup only: ?m=a|b|c picks the phone hero layout
+        (function () {
+            const m = (new URLSearchParams(location.search).get('m') || 'a').toLowerCase();
+            document.body.classList.add('m-' + (/^[abc]$/.test(m) ? m : 'a'));
         })();
     </script>
 </body>
