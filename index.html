@@ -1916,6 +1916,87 @@
             .dice-icon { animation: none !important; }
             .dice-btn { transition: none !important; }
         }
+
+        /* Info caption body: laptops keep the hover pill (the wrapper is invisible to layout) */
+        .info-body { display: contents; }
+
+        @media (max-width: 768px) {
+            /* Phone hero: headline, then the photo edge to edge, then Currently / Previously */
+            .hero { display: flex; flex-direction: column; padding-top: 1.5rem; }
+            .hero-text { display: contents; }
+            .hero h1 { order: 1; margin-bottom: 0.75rem; }
+            .hero-image {
+                order: 2;
+                width: calc(100% + 1rem);
+                max-width: none;
+                margin: 0.5rem -0.5rem 1.5rem;
+                aspect-ratio: 16 / 9;
+            }
+            .hero-image picture { display: contents; }
+            .hero-image img { height: 100%; object-fit: cover; object-position: center 40%; }
+            .hero-img-dark { height: 100%; }
+            .hero-intro { order: 3; }
+            .hero .cta-link { order: 4; align-self: flex-start; }
+
+            /* Info button: a fixed circle that never changes size; the caption floats above it as a card */
+            .image-info-overlay,
+            .image-info-overlay.open {
+                display: flex;
+                bottom: 12px !important;
+                right: 12px !important;
+                width: 30px;
+                min-width: 30px;
+                max-width: 30px;
+                height: 30px;
+                min-height: 30px;
+                padding: 0;
+                gap: 0;
+                border-radius: 50%;
+                overflow: visible !important;
+                transition: background 0.2s ease, transform 0.2s ease;
+            }
+            .image-info-overlay.open { background: rgba(0, 0, 0, 0.7); }
+            .image-info-overlay:active { transform: scale(0.94); }
+            .image-info-overlay .info-icon,
+            .image-info-overlay.open .info-icon { position: static; width: 30px; height: 30px; font-size: 13px; }
+            .info-body {
+                display: block;
+                position: absolute;
+                right: 0;
+                bottom: calc(100% + 8px);
+                width: max-content;
+                max-width: calc(100vw - 2rem);
+                padding: 9px 13px 10px;
+                border-radius: 12px;
+                background: rgba(0, 0, 0, 0.62);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+                line-height: 1.45;
+                text-align: left;
+                opacity: 0;
+                transform: translateY(6px) scale(0.97);
+                transform-origin: bottom right;
+                pointer-events: none;
+                transition: opacity 0.22s ease, transform 0.22s ease;
+            }
+            .image-info-overlay.open .info-body { opacity: 1; transform: none; pointer-events: auto; }
+            .info-body .info-text,
+            .info-body .info-link {
+                opacity: 1;
+                white-space: normal;
+                font-size: 13px;
+                transition: none;
+                pointer-events: auto;
+            }
+            .info-body .info-link { display: block; margin-top: 2px; }
+        }
+        @media (max-width: 768px) and (hover: hover) {
+            .image-info-overlay:hover { max-width: 30px; padding: 0; gap: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .info-body { transition: none; }
+        }
     </style>
 </head>
 <body>
@@ -1983,13 +2064,16 @@
             <a href="mailto:perrykramer51@gmail.com" class="cta-link">Get in touch</a>
         </div>
         <div class="hero-image">
-            <img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light">
-            <img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark">
+            <!-- Phones get the real photos (no watercolor edges); laptops keep the watercolors -->
+            <picture><source media="(max-width: 768px)" srcset="images/site-pics/Mont%20St%20Victoire.jpg"><img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light"></picture>
+            <picture><source media="(max-width: 768px)" srcset="images/site-pics/Nighttime%20Fire.jpg"><img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark"></picture>
             <div class="image-info-overlay" role="button" tabindex="0" aria-expanded="false">
                 <span class="info-icon">i</span>
+                <span class="info-body">
                 <span class="info-text info-text-light">On top of Mont St. Victoire in Provence, France</span>
                 <span class="info-text info-text-dark">Camping under the stars in White Desert National Park, Egypt</span>
                 <a class="info-link" href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>
+                </span>
             </div>
         </div>
     </section>
