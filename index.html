@@ -782,6 +782,24 @@
             display: block;
         }
 
+        /* Project cards with no cover photo show the project's wordmark instead */
+        .work-logo {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: clamp(1.4rem, 3vw, 2rem);
+            letter-spacing: -0.01em;
+            color: #1e3a5f;
+        }
+
+        [data-theme="dark"] .work-logo { color: #ffffff; }
+        .work-logo svg { width: 0.55em; height: 0.55em; }
+
         .work-card:hover .work-cover {
             transform: scale(1.02);
             box-shadow: 0 8px 24px rgba(0,0,0,0.15);
@@ -1884,12 +1902,6 @@
     <nav>
         <a href="#" class="logo">Perry Kramer</a>
         <div class="nav-right">
-            <a href="/case-academy" class="nav-case-academy">
-                Case Academy
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M7 17L17 7M17 7H9M17 7V15" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </a>
             <ul class="nav-links">
                 <li><a href="/bookshelf" class="tab-link" data-tab="bookshelf">Bookshelf</a></li>
                 <li><a href="/writing-and-projects" class="tab-link" data-tab="writing-and-projects">Writing &amp; Projects</a></li>
@@ -3628,7 +3640,7 @@
         };
         // ---------- Writing & Projects ----------
         // Newest first. type 'essay' links to Substack; type 'video' takes a YouTube id
-        // and uses YouTube's own thumbnail.
+        // and uses YouTube's own thumbnail; type 'project' links to a page on this site.
         const workItems = [
             {
                 type: 'essay',
@@ -3650,7 +3662,9 @@
             // when the page loads. Typing a title here overrides that.
             { type: 'video', youtubeId: 'SeXYOJhNNCM', title: '', subtitle: '', date: '' },
             { type: 'video', youtubeId: 'ldP_-n7ODiE', title: '', subtitle: '', date: '' },
-            { type: 'video', youtubeId: 'w7BBOw-R8P4', title: '', subtitle: '', date: '' }
+            { type: 'video', youtubeId: 'w7BBOw-R8P4', title: '', subtitle: '', date: '' },
+            // Projects: link to a page on this site. With no image, the card shows the title as a wordmark.
+            { type: 'project', title: 'Case Academy', subtitle: '', date: '', url: '/case-academy' }
         ];
 
         (function renderWork() {
@@ -3659,17 +3673,23 @@
             const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             grid.innerHTML = workItems.map(item => {
                 const isVideo = item.type === 'video';
+                const isProject = item.type === 'project';
                 const url = isVideo ? `https://www.youtube.com/watch?v=${item.youtubeId}` : item.url;
                 const image = isVideo ? `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg` : item.image;
-                const label = isVideo ? 'Video' : "Essay · Where's Perry";
+                const label = isVideo ? 'Video' : isProject ? 'Project' : "Essay · Where's Perry";
+                const arrow = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                const cover = image
+                    ? `<img src="${esc(image)}" alt="" decoding="async">`
+                    : `<div class="work-logo">${esc(item.title)}${arrow}</div>`;
+                const target = isProject ? '' : ' target="_blank" rel="noopener noreferrer"';
                 const play = isVideo
                     ? '<span class="work-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>'
                     : '';
                 const meta = item.date ? `${label} · ${esc(item.date)}` : label;
                 const title = item.title || (isVideo ? 'Watch on YouTube' : '');
                 return `
-                    <a class="work-card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
-                        <div class="work-cover"><img src="${esc(image)}" alt="" decoding="async">${play}</div>
+                    <a class="work-card" href="${esc(url)}"${target}>
+                        <div class="work-cover">${cover}${play}</div>
                         <div class="work-meta">${meta}</div>
                         <div class="work-title"${isVideo && !item.title ? ` data-yt="${esc(item.youtubeId)}"` : ''}>${esc(title)}</div>
                         ${item.subtitle ? `<div class="work-subtitle">${esc(item.subtitle)}</div>` : ''}
@@ -4058,12 +4078,17 @@
                 } else if (tabId === 'writing-and-projects') {
                     // A random essay or video: its cover, title and subtitle, and a link out to it
                     const src = item.querySelector('.work-cover img');
-                    const img = document.createElement('img');
                     const wrap = document.createElement('div');
                     wrap.className = 'work-art';
-                    img.src = src.currentSrc || src.src;
-                    img.alt = '';
-                    wrap.appendChild(img);
+                    if (src) {
+                        const img = document.createElement('img');
+                        img.src = src.currentSrc || src.src;
+                        img.alt = '';
+                        wrap.appendChild(img);
+                    } else {
+                        const logo = item.querySelector('.work-logo');
+                        if (logo) wrap.appendChild(logo.cloneNode(true));
+                    }
                     const play = item.querySelector('.work-play');
                     if (play) wrap.appendChild(play.cloneNode(true));
                     diceVisual.appendChild(wrap);
@@ -4072,7 +4097,10 @@
                     diceSub.textContent = sub ? sub.textContent : '';
                     const isVideo = /youtube\.com/.test(item.href);
                     diceLink.href = item.href;
-                    diceLink.textContent = isVideo ? 'Watch on YouTube ↗︎' : 'Read on Substack ↗︎';
+                    const isSubstack = /substack\.com/.test(item.href);
+                    diceLink.textContent = isVideo ? 'Watch on YouTube ↗︎'
+                        : isSubstack ? 'Read on Substack ↗︎'
+                        : diceTitle.textContent + ' ↗︎';
                     diceLink.hidden = false;
                 } else if (tabId === 'nyc-top-3s') {
                     // A random spot: photo, name and neighbourhood, then its description, Get and Go
