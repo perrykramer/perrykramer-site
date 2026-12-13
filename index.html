@@ -1879,95 +1879,145 @@
             .dice-btn { transition: none !important; }
         }
 
+
         /* ===== Home photo + About drawer (mockup) ===== */
+        /* The nav sits on top of the photo */
+        body { position: relative; }
+        body > nav {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            z-index: 5;
+            background: transparent;
+            border-bottom: none;
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+        body > nav .logo,
+        body > nav .nav-links a,
+        body > nav .nav-case-academy { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.35); }
+        body > nav .nav-links a { opacity: 0.85; }
+        body > nav .nav-links a:hover { opacity: 1; }
+        body > nav .theme-toggle { background: rgba(0,0,0,0.18); border-color: rgba(255,255,255,0.45); color: #fff; }
+        body > nav .theme-toggle svg { stroke: #fff; }
+
         .home-photo {
             position: relative;
             width: 100%;
-            height: calc(100vh - var(--nav-h, 100px));
-            height: calc(100svh - var(--nav-h, 100px));
-            min-height: 420px;
+            height: 100vh;
+            height: 100svh;
+            min-height: 460px;
             overflow: hidden;
             background: #111;
             color: #fff;
             touch-action: pan-y;
         }
         .home-photo-slides, .home-photo-slide { position: absolute; inset: 0; }
-        .home-photo-slide {
-            opacity: 0;
-            transition: opacity 0.9s ease;
-        }
+        .home-photo-slide { opacity: 0; transition: opacity 0.9s ease; }
         .home-photo-slide.active { opacity: 1; }
-        .home-photo-slide img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        /* soft shade at the top and bottom so the button, number and caption stay readable */
+        .home-photo-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .home-photo::after {
             content: '';
             position: absolute;
             inset: 0;
             pointer-events: none;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 72%, rgba(0,0,0,0.45) 100%);
+            background: linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.42) 100%);
         }
-        .about-btn, .home-photo-count, .home-photo-next, .home-photo-caption { position: absolute; z-index: 2; }
-        .about-btn {
-            top: 1.5rem;
-            left: 1.5rem;
+        .about-btn, .home-photo-next, .home-caption { position: absolute; z-index: 2; }
+        .about-btn, .home-photo-next, .home-caption-line {
             font: inherit;
-            font-size: 0.95rem;
-            font-weight: 500;
             color: #fff;
-            background: rgba(0, 0, 0, 0.32);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.45);
-            border-radius: 999px;
-            padding: 0.6rem 1.2rem;
+            background: none;
+            border: none;
+            padding: 0;
             cursor: pointer;
-            transition: background 0.2s, transform 0.2s;
+            -webkit-tap-highlight-color: transparent;
         }
-        .about-btn:hover { background: rgba(0, 0, 0, 0.5); transform: translateY(-1px); }
-        .home-photo-count {
-            top: 1.75rem;
-            right: 1.75rem;
+        .about-btn {
             font-size: 0.85rem;
-            letter-spacing: 0.12em;
-            font-variant-numeric: tabular-nums;
-            text-shadow: 0 1px 6px rgba(0,0,0,0.5);
+            letter-spacing: 0.04em;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.45);
+            opacity: 0.9;
+            transition: opacity 0.2s;
         }
-        .home-photo-next {
-            right: 1.25rem;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.45);
-            background: rgba(0, 0, 0, 0.28);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            color: #fff;
-            display: flex;
+        .about-btn:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+        .home-photo-next { display: flex; align-items: center; justify-content: center; opacity: 0.75; transition: opacity 0.2s, transform 0.2s; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.45)); }
+        .home-photo-next:hover { opacity: 1; }
+        .home-photo-next svg { display: none; }
+        .home-photo.single .home-photo-next { display: none; }
+
+        /* Caption: always on, quiet; tap for more */
+        .home-caption { left: 1.75rem; bottom: 1.6rem; max-width: min(460px, calc(100% - 9rem)); }
+        .home-caption-line {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.2s;
+            gap: 0.7rem;
+            font-size: 0.82rem;
+            font-weight: 300;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            text-align: left;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.5);
+            opacity: 0.92;
         }
-        .home-photo-next:hover { background: rgba(0, 0, 0, 0.5); transform: translateY(-50%) translateX(2px); }
-        .home-photo-next svg { width: 24px; height: 24px; }
-        .home-photo-caption {
-            left: 1.75rem;
-            right: 6rem;
-            bottom: 1.5rem;
-            margin: 0;
-            font-size: 1rem;
-            text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+        .home-caption-line:hover { opacity: 1; }
+        .home-caption-line .dash { width: 22px; height: 1px; background: currentColor; flex-shrink: 0; opacity: 0.8; }
+        .home-caption-line .plus { position: relative; width: 9px; height: 9px; flex-shrink: 0; opacity: 0.75; transition: transform 0.3s; }
+        .home-caption-line .plus::before, .home-caption-line .plus::after { content: ''; position: absolute; background: currentColor; }
+        .home-caption-line .plus::before { left: 0; right: 0; top: 4px; height: 1px; }
+        .home-caption-line .plus::after { top: 0; bottom: 0; left: 4px; width: 1px; }
+        .home-caption.open .plus { transform: rotate(45deg); }
+        .home-caption.no-more .plus { display: none; }
+        .home-caption.no-more .home-caption-line { cursor: default; }
+        .home-caption-more {
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            margin-left: calc(22px + 0.7rem);
+            font-size: 0.9rem;
+            line-height: 1.6;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.55);
+            transition: max-height 0.4s ease, opacity 0.3s ease, margin-top 0.3s ease;
         }
-        .home-photo-caption:empty { display: none; }
-        .home-photo.single .home-photo-next,
-        .home-photo.single .home-photo-count { display: none; }
+        .home-caption.open .home-caption-more { max-height: 240px; opacity: 1; margin-top: 0.6rem; }
+        .home-caption-more a { color: #fff; text-underline-offset: 3px; }
+        .home-caption-more p { margin: 0 0 0.35rem; }
+
+        /* Subtle down arrow: scrolls so the tab row sits at the top */
+        .home-scroll-down {
+            position: absolute; z-index: 2; left: 50%; bottom: 1.1rem;
+            transform: translateX(-50%);
+            width: 40px; height: 40px;
+            background: none; border: none; padding: 0; color: #fff; cursor: pointer;
+            opacity: 0.6; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.45));
+            transition: opacity 0.2s;
+            animation: homeNudge 2.8s ease-in-out infinite;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .home-scroll-down:hover { opacity: 1; }
+        .home-scroll-down svg { width: 26px; height: 26px; display: block; margin: auto; }
+        @keyframes homeNudge { 0%, 70%, 100% { transform: translate(-50%, 0); } 82% { transform: translate(-50%, 4px); } }
+
+        /* Option A: quiet text button under the name, thin chevron on the right edge */
+        .ui-a .about-btn { top: calc(var(--nav-h, 100px) - 0.75rem); left: 1.5rem; }
+        .ui-a .home-photo-next { right: 1rem; top: 50%; transform: translateY(-50%); width: 36px; height: 56px; }
+        .ui-a .home-photo-next:hover { transform: translateY(-50%) translateX(2px); }
+        .ui-a .home-photo-next .chev { display: block; width: 26px; height: 26px; }
+
+        /* Option B: About lives in the nav (in place of Contact), small glass arrow bottom right */
+        .ui-b .about-btn { display: none; }
+        .ui-b .home-photo-next {
+            right: 1.5rem; bottom: 1.35rem; width: 30px; height: 30px; border-radius: 50%;
+            background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.4);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); filter: none;
+        }
+        .ui-b .home-photo-next .chev { display: block; width: 14px; height: 14px; margin-left: 1px; }
+
+        /* Option C: one quiet line along the bottom: caption left, About + long thin arrow right */
+        .ui-c .about-btn { right: calc(1.75rem + 48px + 1.4rem); bottom: 1.6rem; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 300; }
+        .ui-c .home-photo-next { right: 1.75rem; bottom: 1.85rem; width: 48px; height: 14px; }
+        .ui-c .home-photo-next:hover { transform: translateX(3px); }
+        .ui-c .home-photo-next .long { display: block; width: 48px; height: 12px; }
+        .ui-c .home-caption { max-width: calc(100% - 22rem); }
 
         .drawer-backdrop {
             position: fixed;
@@ -2058,15 +2108,29 @@
         .drawer-socials svg { width: 22px; height: 22px; }
 
         @media (max-width: 768px) {
-            .about-btn { top: 1rem; left: 1rem; font-size: 0.85rem; padding: 0.5rem 1rem; }
-            .home-photo-count { top: 1.25rem; right: 1.1rem; }
-            .home-photo-next { right: 0.75rem; width: 44px; height: 44px; }
-            .home-photo-caption { left: 1.1rem; right: 4.5rem; bottom: 1.1rem; font-size: 0.9rem; }
+            body > nav { padding-left: 1rem; padding-right: 1rem; }
+            .home-caption { left: 1.1rem; bottom: 1.2rem; max-width: calc(100% - 5rem); }
+            .home-scroll-down { bottom: 3.3rem; width: 34px; height: 34px; }
+            .home-scroll-down svg { width: 22px; height: 22px; }
+            .home-caption-line { font-size: 0.72rem; letter-spacing: 0.12em; gap: 0.55rem; }
+            .home-caption-line .dash { width: 16px; }
+            .home-caption-more { margin-left: calc(16px + 0.55rem); font-size: 0.85rem; }
+            .ui-a .about-btn { left: 1rem; font-size: 0.8rem; top: calc(var(--nav-h, 100px) - 0.25rem); }
+            .ui-a .home-photo-next { right: 0.4rem; width: 28px; height: 44px; }
+            .ui-a .home-photo-next .chev { width: 20px; height: 20px; }
+            .ui-b .home-photo-next { right: 1rem; bottom: 1.05rem; width: 26px; height: 26px; }
+            .ui-b .home-photo-next .chev { width: 12px; height: 12px; }
+            /* C on phones: About moves up under the nav, the long arrow stays bottom right */
+            .ui-c .about-btn { right: auto; left: 1rem; bottom: auto; top: calc(var(--nav-h, 100px) - 0.25rem); font-size: 0.72rem; }
+            .ui-c .home-photo-next { right: 1rem; bottom: 1.45rem; width: 34px; }
+            .ui-c .home-photo-next .long { width: 34px; }
+            .ui-c .home-caption { max-width: calc(100% - 5rem); }
             .about-drawer .hero { padding: 0.5rem 1.25rem 2rem; }
             .about-drawer .hero-image { max-width: none; margin: 0 0 1rem; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .home-photo-slide, .about-drawer, .drawer-backdrop { transition: none; }
+            .home-photo-slide, .about-drawer, .drawer-backdrop, .home-caption-more { transition: none; }
+            .home-scroll-down { animation: none; }
         }
     </style>
 </head>
@@ -2104,9 +2168,12 @@
     <section class="home-photo" id="homePhoto" aria-roledescription="carousel" aria-label="Photos">
         <div class="home-photo-slides" id="homePhotoSlides"></div>
         <button class="about-btn" id="aboutBtn" type="button" aria-controls="aboutDrawer" aria-expanded="false">About Me / Contact</button>
-        <div class="home-photo-count" id="homePhotoCount" aria-live="polite"></div>
-        <button class="home-photo-next" id="homePhotoNext" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-        <p class="home-photo-caption" id="homePhotoCaption"></p>
+        <button class="home-photo-next" id="homePhotoNext" type="button" aria-label="Next photo"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><svg class="long" viewBox="0 0 48 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6h45M41 1l5 5-5 5"/></svg></button>
+        <button class="home-scroll-down" id="homeScrollDown" type="button" aria-label="Scroll down to the tabs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+        <div class="home-caption" id="homeCaption">
+            <button class="home-caption-line" id="homeCaptionBtn" type="button" aria-expanded="false" aria-controls="homeCaptionMore"><span class="dash" aria-hidden="true"></span><span id="homeCaptionText"></span><span class="plus" aria-hidden="true"></span></button>
+            <div class="home-caption-more" id="homeCaptionMore"></div>
+        </div>
     </section>
 
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
@@ -5041,20 +5108,29 @@
 
         // ===== Home photo + About drawer (mockup) =====
         (function () {
-            // Placeholder photos from Adventures until Perry picks his own. Captions blank or Perry's own words only.
+            // Placeholder photos until Perry picks his own. Captions and "more" are only words already on the site
+            // (Adventures captions, the old hero caption + its Substack link). Never write new copy here.
             const HOME_PHOTOS = [
-                { src: 'images/home/Three Color Beaches.jpg', caption: '' },
-                { src: 'images/home/Mt Fuji.jpg', caption: '' },
-                { src: 'images/home/Cliff in Bali.jpg', caption: '' }
+                { src: 'images/home/Three Color Beaches.jpg', caption: 'Three Color Beaches', more: '<a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a>' },
+                { src: 'images/home/Mont St Victoire.jpg', caption: 'On top of Mont St. Victoire in Provence, France', more: '<a href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>' },
+                { src: 'images/home/Mt Fuji.jpg', caption: 'Mt Fuji', more: '<a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a>' },
+                { src: 'images/home/Cliff in Bali.jpg', caption: 'Cliff in Bali', more: '<a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a>' }
             ];
             const box = document.getElementById('homePhoto');
             if (!box) return;
+
+            // Mockup only: ?ui=a|b|c picks the arrow / About Me style
+            const ui = (new URLSearchParams(location.search).get('ui') || 'a').toLowerCase();
+            document.body.classList.add('ui-' + (/^[abc]$/.test(ui) ? ui : 'a'));
+            if (ui === 'b') document.querySelectorAll('.open-about').forEach(a => { a.textContent = 'About Me / Contact'; });
+
             const slidesEl = document.getElementById('homePhotoSlides');
-            const countEl = document.getElementById('homePhotoCount');
-            const captionEl = document.getElementById('homePhotoCaption');
+            const cap = document.getElementById('homeCaption');
+            const capBtn = document.getElementById('homeCaptionBtn');
+            const capText = document.getElementById('homeCaptionText');
+            const capMore = document.getElementById('homeCaptionMore');
             const nav = document.querySelector('nav');
 
-            // Photo fills the screen below the nav
             const setNavH = () => document.documentElement.style.setProperty('--nav-h', (nav ? nav.offsetHeight : 0) + 'px');
             setNavH();
             window.addEventListener('resize', setNavH);
@@ -5071,22 +5147,38 @@
                 return d;
             });
             box.classList.toggle('single', slides.length < 2);
+
+            function setCaptionOpen(open) {
+                cap.classList.toggle('open', open);
+                capBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
             let current = 0;
             function show(i) {
                 current = (i + slides.length) % slides.length;
                 slides.forEach((s, k) => s.classList.toggle('active', k === current));
-                // load this one and the next one
                 [current, (current + 1) % slides.length].forEach(k => {
                     const img = slides[k].querySelector('img');
                     if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
                 });
-                countEl.textContent = (current + 1) + ' / ' + slides.length;
-                captionEl.textContent = HOME_PHOTOS[current].caption || '';
+                const p = HOME_PHOTOS[current];
+                setCaptionOpen(false);
+                capText.textContent = p.caption || '';
+                capMore.innerHTML = p.more || '';
+                cap.hidden = !p.caption;
+                cap.classList.toggle('no-more', !p.more);
+                capMore.querySelectorAll('.tab-link').forEach(a => a.addEventListener('click', e => {
+                    e.preventDefault();
+                    goToSection(a.getAttribute('data-tab'), { scroll: true });
+                }));
             }
             show(0);
+            capBtn.addEventListener('click', () => { if (HOME_PHOTOS[current].more) setCaptionOpen(!cap.classList.contains('open')); });
             document.getElementById('homePhotoNext').addEventListener('click', () => show(current + 1));
+            document.getElementById('homeScrollDown').addEventListener('click', () => {
+                const anchor = document.querySelector('.tabs-anchor') || document.querySelector('.tabbed-section');
+                window.scrollTo({ top: anchor.getBoundingClientRect().top + window.scrollY, behavior: 'smooth' });
+            });
 
-            // Swipe on phones
             let sx = null, sy = null;
             box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
             box.addEventListener('touchend', e => {
@@ -5096,7 +5188,6 @@
                 sx = null;
             });
 
-            // Drawer
             const drawer = document.getElementById('aboutDrawer');
             const aboutBtn = document.getElementById('aboutBtn');
             function setDrawer(open) {
@@ -5108,9 +5199,8 @@
             }
             aboutBtn.addEventListener('click', () => setDrawer(true));
             document.querySelectorAll('.open-about').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setDrawer(true); }));
-            document.getElementById('drawerClose').addEventListener('click', () => { setDrawer(false); aboutBtn.focus({ preventScroll: true }); });
+            document.getElementById('drawerClose').addEventListener('click', () => setDrawer(false));
             document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
-            // Links to tabs (NYC top 3's, Mental models) close the drawer on the way
             drawer.querySelectorAll('.tab-link').forEach(a => a.addEventListener('click', () => setDrawer(false)));
             document.addEventListener('keydown', e => {
                 if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) setDrawer(false);
