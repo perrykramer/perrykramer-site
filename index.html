@@ -1989,7 +1989,7 @@
         .home-scroll-down svg { width: 26px; height: 26px; display: block; margin: auto; }
         @keyframes homeNudge { 0%, 70%, 100% { transform: translate(-50%, 0); } 82% { transform: translate(-50%, 4px); } }
 
-        /* About Me / Contact sits where the name was and behaves like the other nav links */
+        /* About Me sits where the name was and behaves like the other nav links */
         body > nav .nav-about {
             font-size: 0.95rem;
             white-space: nowrap;
@@ -2112,7 +2112,7 @@
 </head>
 <body>
     <nav>
-        <button class="nav-about" id="aboutBtn" type="button" aria-controls="aboutDrawer" aria-expanded="false">About Me / Contact</button>
+        <button class="nav-about" id="aboutBtn" type="button" aria-controls="aboutDrawer" aria-expanded="false">About Me</button>
         <div class="nav-right">
             <a href="/case-academy" class="nav-case-academy">
                 Case Academy
@@ -2126,7 +2126,7 @@
                 <li><a href="/mental-models" class="tab-link" data-tab="mental-models">Mental Models</a></li>
                 <li><a href="/adventures" class="tab-link" data-tab="adventures">Adventures</a></li>
                 <li><a href="/nyc-top-3s" class="tab-link" data-tab="nyc-top-3s">NYC Top 3's</a></li>
-                <li><a href="#contact" class="open-about">Contact</a></li>
+                <li><a href="mailto:perrykramer51@gmail.com">Contact</a></li>
             </ul>
             <button class="theme-toggle" aria-label="Toggle dark mode">
                 <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -5168,7 +5168,6 @@
                 if (open) document.getElementById('drawerClose').focus({ preventScroll: true });
             }
             aboutBtn.addEventListener('click', () => setDrawer(true));
-            document.querySelectorAll('.open-about').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setDrawer(true); }));
             document.getElementById('drawerClose').addEventListener('click', () => setDrawer(false));
             document.getElementById('drawerBackdrop').addEventListener('click', () => setDrawer(false));
             drawer.querySelectorAll('.tab-link').forEach(a => a.addEventListener('click', () => setDrawer(false)));
