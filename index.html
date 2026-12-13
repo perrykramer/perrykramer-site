@@ -1616,6 +1616,7 @@
             width: 100%;
             max-width: 440px;
             max-height: 88vh;
+            max-height: calc(100dvh - 2rem);
             overflow-y: auto;
             background: #f3eee3;
             color: #2a2622;
@@ -1872,6 +1873,25 @@
             }
             .dice-card { padding: 2rem 1.25rem 1.25rem; }
             .dice-visual .sketch-icon { width: 150px; height: 150px; }
+        }
+
+        /* Fit the whole card, Roll dice button included, on short screens (laptops with display
+           scaling or browser zoom often leave only 550-650px of height): the picture shrinks with
+           the window height instead of the card scrolling. */
+        .dice-visual .book-cover-art { width: auto; height: clamp(110px, calc(100dvh - 370px), 255px); }
+        .dice-visual .sketch-icon { height: clamp(110px, calc(100dvh - 370px), 190px); width: auto; aspect-ratio: 1; }
+        .dice-visual .photo-art { max-height: min(52vh, calc(100dvh - 330px)); }
+        .dice-visual .work-art { max-height: max(120px, calc(100dvh - 400px)); }
+        .dice-visual .nyc-art { max-height: max(110px, calc(100dvh - 520px)); }
+        @media (max-width: 768px) {
+            .dice-visual .sketch-icon { height: clamp(110px, calc(100dvh - 370px), 150px); }
+        }
+        @media (max-height: 720px) {
+            .dice-card { padding-top: 1.75rem; padding-bottom: 1rem; }
+            .dice-visual { margin-bottom: 0.9rem; }
+            .dice-footer { margin-top: 1rem; padding-top: 0.75rem; }
+            .dice-more { margin-top: 0.6rem; }
+            .dice-extra { margin-top: 0.6rem; }
         }
 
         @media (prefers-reduced-motion: reduce) {
