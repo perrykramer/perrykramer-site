@@ -273,11 +273,20 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
         }
 
+        .image-info-overlay.open {
+            max-width: 500px;
+            padding-right: 16px;
+            border-radius: 20px;
+            gap: 8px;
+        }
+
+        @media (hover: hover) {
         .image-info-overlay:hover {
             max-width: 500px;
             padding-right: 16px;
             border-radius: 20px;
             gap: 8px;
+        }
         }
 
         .info-icon {
@@ -311,8 +320,35 @@
             padding: 0;
         }
 
-        .image-info-overlay:hover .info-text {
+        @media (hover: hover) {
+        .image-info-overlay:hover .info-text,
+        .image-info-overlay:hover .info-link {
             opacity: 1;
+            pointer-events: auto;
+        }
+        }
+
+        .image-info-overlay.open .info-text,
+        .image-info-overlay.open .info-link {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .info-link {
+            opacity: 0;
+            white-space: nowrap;
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.95);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            transition: opacity 0.2s ease-out 0.1s;
+            pointer-events: none;
+        }
+
+        .info-link:visited,
+        .info-link:hover {
+            color: white;
         }
 
         /* Show only light mode text by default */
@@ -1338,14 +1374,38 @@
                 padding: 0;
             }
 
-            .info-text {
+            .info-text,
+            .info-link {
                 font-size: 11px;
             }
 
+            /* On phones the caption and link wrap inside the box */
+            .image-info-overlay.open {
+                display: block;
+                max-width: calc(100% - 40px);
+                height: auto;
+                min-height: 28px;
+                padding: 6px 14px 7px 30px;
+                line-height: 1.4;
+            }
+
+            .image-info-overlay.open .info-icon {
+                position: absolute;
+                top: 0;
+                left: 0;
+            }
+
+            .image-info-overlay.open .info-text,
+            .image-info-overlay.open .info-link {
+                white-space: normal;
+            }
+
+            @media (hover: hover) {
             .image-info-overlay:hover {
                 max-width: 400px;
                 padding-right: 14px;
                 gap: 8px;
+            }
             }
 
             .hero h1 {
@@ -1893,11 +1953,12 @@
         <div class="hero-image">
             <img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light">
             <img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark">
-            <a class="image-info-overlay" href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">
+            <div class="image-info-overlay" role="button" tabindex="0" aria-expanded="false">
                 <span class="info-icon">i</span>
                 <span class="info-text info-text-light">On top of Mont St. Victoire in Provence, France</span>
                 <span class="info-text info-text-dark">Camping under the stars in White Desert National Park, Egypt</span>
-            </a>
+                <a class="info-link" href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post&utm_medium=email" target="_blank" rel="noopener noreferrer">(read more on Substack)</a>
+            </div>
         </div>
     </section>
 
@@ -3856,6 +3917,26 @@
         // Image info overlay is now a link — no JS needed
 
         // Handle placeholder links (href="#") - show "Work in progress" message
+        // Hero photo info button: a tap opens the caption (with its Substack link), another tap closes it
+        document.querySelectorAll('.image-info-overlay').forEach(box => {
+            const setOpen = (open) => {
+                box.classList.toggle('open', open);
+                box.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+            box.addEventListener('click', (e) => {
+                if (e.target.closest('.info-link')) return; // let the link open Substack
+                setOpen(!box.classList.contains('open'));
+            });
+            box.addEventListener('keydown', (e) => {
+                if (e.target !== box) return;
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!box.classList.contains('open')); }
+                if (e.key === 'Escape') setOpen(false);
+            });
+            document.addEventListener('click', (e) => {
+                if (!box.contains(e.target)) setOpen(false);
+            });
+        });
+
         document.querySelectorAll('a.hero-link[href="#"]').forEach(link => {
             link.addEventListener('click', (e) => {
                 e.preventDefault();
