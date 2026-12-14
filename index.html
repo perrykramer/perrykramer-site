@@ -1093,7 +1093,7 @@
         }
 
         /* NYC Top 3's map view: List/Map switch, then a MapLibre map with one emoji pin per
-           spot. Spots with several locations sit in a strip under the map. No fades. */
+           spot. No fades. */
         .nyc-views {
             display: inline-flex;
             border: 1.5px solid var(--text-primary);
@@ -1175,20 +1175,6 @@
         [data-theme="dark"] .nyc-map .maplibregl-ctrl-icon { filter: invert(1); }
         .nyc-map .maplibregl-ctrl-attrib { font-size: 9px; }
         .nyc-map .nyc-pin-wrap { cursor: pointer; }
-        .nyc-multi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-        .nyc-multi a {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.35rem 0.75rem 0.35rem 0.5rem;
-            border: 1px solid var(--text-secondary);
-            color: var(--text-primary);
-            text-decoration: none;
-            font: 500 0.85rem 'Space Grotesk', sans-serif;
-        }
-        .nyc-multi a span { font-size: 1.05rem; }
-        .nyc-multi a small { font-size: 0.75rem; color: var(--text-secondary); }
-        .nyc-multi a:hover { border-color: var(--text-primary); }
 
         /* Book Modal */
         .book-modal {
@@ -3069,7 +3055,6 @@
             <div class="nyc-index" id="nycIndex"></div>
             <div class="nyc-map-view" id="nycMapView" hidden>
                 <div class="nyc-map" id="nycMap"></div>
-                <div class="nyc-multi" id="nycMulti"></div>
             </div>
         </div>
     </section>
@@ -3516,6 +3501,8 @@
                 const t = e.touches[0];
                 // not on the tab row itself (it scrolls sideways), and not from the screen edges
                 if (tabRow.contains(e.target) || t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) { start = null; return; }
+                // the NYC map pans with sideways drags, so leave those to the map
+                if (e.target.closest('.nyc-map')) { start = null; return; }
                 current = section.querySelector('.tab-content.active');
                 if (!current) { start = null; return; }
                 start = { x: t.clientX, y: t.clientY, time: Date.now() };
@@ -3921,6 +3908,9 @@
                     {
                         name: 'Popup Bagels',
                         neighborhood: 'Various Locations',
+                        // The one location pinned on the map.
+                        coords: [40.72760, -74.00040],
+                        mapHood: 'Greenwich Village',
                         image: 'images/nyc top 3s/Restaurant pics/Popup Bagles.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: 3-pack with scallion cream cheese schmear'
@@ -4101,6 +4091,9 @@
                     {
                         name: 'Sugarfish',
                         neighborhood: 'Multiple Locations',
+                        // The one location pinned on the map.
+                        coords: [40.73850, -73.98860],
+                        mapHood: 'Flatiron',
                         image: 'images/nyc top 3s/Restaurant pics/Sugarfish.jpg',
                         description: 'Straightforward, traditional sushi built around high-quality ingredients.',
                         recommendation: 'Get this: Trust Me (Chef-selected assortment)'
@@ -4232,6 +4225,9 @@
                     {
                         name: 'Los Tacos No. 1',
                         neighborhood: 'Multiple Locations',
+                        // The one location pinned on the map.
+                        coords: [40.72590, -73.99480],
+                        mapHood: 'NoHo',
                         image: 'https://res.cloudinary.com/the-infatuation/image/upload/c_fill,w_800,ar_4:3,g_center,f_jpg/images/NoahDevereaux_LosTacosTimesSquare_015_AdobadaTaco_wm7qyd',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4497,8 +4493,7 @@
 
         // List / Map switch. The map (MapLibre + OpenFreeMap tiles, no API key) loads the first
         // time Map is picked. One pin per spot; a spot in two categories gets one pin with
-        // both icons. Spots with several locations have no single pin, so they sit in a
-        // strip under the map and open the same Google Maps search as "Go".
+        // both icons.
         const NYC_ICONS = { breakfast: '🍳', bagels: '🥯', burgers: '🍔', pizza: '🍕', sandwiches: '🥪', thai: '🍛',
             korean: '🥢', sushi: '🍣', fancy: '🥂', ramen: '🍜', 'fried-chicken': '🍗', tacos: '🌮' };
         const nycMapView = document.getElementById('nycMapView');
@@ -4526,16 +4521,17 @@
             nycMap.keyboard.disableRotation();
             nycMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
             let style = nycStyle();
-            const pins = new Map(), multi = [];
+            const pins = new Map();
             [...nycCategories].sort((a, b) => a.name.localeCompare(b.name)).forEach(c => c.restaurants.forEach((r, i) => {
                 const entry = { c, r, i };
-                if (!r.coords) { multi.push(entry); return; }
+                if (!r.coords) return;
                 const key = r.name + r.coords.join();
                 pins.has(key) ? pins.get(key).push(entry) : pins.set(key, [entry]);
             }));
             const bounds = new maplibregl.LngLatBounds();
             pins.forEach(list => {
-                const { r } = list[0];
+                // A spot with several locations is pinned at one of them (mapHood names it).
+                const r = list[0].r.mapHood ? { ...list[0].r, neighborhood: list[0].r.mapHood } : list[0].r;
                 const lngLat = [r.coords[1], r.coords[0]];
                 const el = document.createElement('div');
                 el.className = 'nyc-pin-wrap';
@@ -4550,8 +4546,6 @@
                 bounds.extend(lngLat);
             });
             nycMap.fitBounds(bounds, { padding: 30, animate: false });
-            document.getElementById('nycMulti').innerHTML = multi.map(({ c, r }) =>
-                `<a href="${nycMapUrl(r)}" target="_blank" rel="noopener"><span aria-hidden="true">${NYC_ICONS[c.id] || '📍'}</span>${nycEsc(r.name)} <small>${nycEsc(r.neighborhood)}</small></a>`).join('');
             // Follow the site's light/dark switch.
             new MutationObserver(() => { if (nycStyle() !== style) nycMap.setStyle(style = nycStyle()); })
                 .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
