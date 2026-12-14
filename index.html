@@ -1092,7 +1092,7 @@
             .nyc-go { margin: 0.2rem 0 1.5rem; }
         }
 
-        /* NYC Top 3's map view: List/Map switch, then a Leaflet map with one emoji pin per
+        /* NYC Top 3's map view: List/Map switch, then a MapLibre map with one emoji pin per
            spot. Spots with several locations sit in a strip under the map. No fades. */
         .nyc-views {
             display: inline-flex;
@@ -1140,18 +1140,23 @@
             cursor: pointer;
         }
         [data-theme="dark"] .nyc-pin { background: #2a2a2a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
-        .nyc-map .leaflet-popup-content-wrapper {
+        .nyc-map .maplibregl-popup-content {
             border-radius: 0;
             border: 1.5px solid #141210;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
             background: #fff;
             color: #141210;
+            padding: 0.8rem 1rem 0.9rem;
+            min-width: 150px;
+            font-family: 'Space Grotesk', sans-serif;
         }
-        .nyc-map .leaflet-popup-tip { background: #fff; border: 1.5px solid #141210; box-shadow: none; }
-        [data-theme="dark"] .nyc-map .leaflet-popup-content-wrapper,
-        [data-theme="dark"] .nyc-map .leaflet-popup-tip { background: #1c1a17; color: #f0f0f0; border-color: #f0f0f0; }
-        .nyc-map .leaflet-popup-content { margin: 0.8rem 1rem 0.9rem; min-width: 150px; }
-        .nyc-map a.leaflet-popup-close-button { color: inherit; top: 4px; right: 4px; }
+        .nyc-map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #141210; }
+        .nyc-map .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #141210; }
+        .nyc-map .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #141210; }
+        .nyc-map .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #141210; }
+        [data-theme="dark"] .nyc-map .maplibregl-popup-content { background: #1c1a17; color: #f0f0f0; border-color: #f0f0f0; }
+        [data-theme="dark"] .nyc-map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #f0f0f0; }
+        [data-theme="dark"] .nyc-map .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #f0f0f0; }
         .nyc-pop-cat {
             font: 700 0.66rem 'Space Grotesk', sans-serif;
             letter-spacing: 0.14em;
@@ -1163,14 +1168,13 @@
         .nyc-pop-hood { font: 500 0.78rem 'Space Grotesk', sans-serif; opacity: 0.65; margin-bottom: 0.7rem; }
         .nyc-map .nyc-go { color: inherit; border: 1.5px solid currentColor; margin: 0; }
         .nyc-map .nyc-go:hover, .nyc-map .nyc-go:focus-visible { color: #f3eee3; background: #b8321f; border-color: #b8321f; }
-        .nyc-map .leaflet-popup-content p { margin: 0; }
-        .nyc-map .leaflet-bar { border: 1.5px solid #141210; border-radius: 0; box-shadow: none; }
-        [data-theme="dark"] .nyc-map .leaflet-bar { border-color: #f0f0f0; }
-        .nyc-map .leaflet-bar a { border-radius: 0 !important; color: #141210; font-weight: 400; }
-        [data-theme="dark"] .nyc-map .leaflet-bar a { background: #1c1a17; color: #f0f0f0; border-color: #444; }
-        .nyc-map .leaflet-control-attribution { font-size: 9px; background: rgba(255, 255, 255, 0.6); }
-        [data-theme="dark"] .nyc-map .leaflet-control-attribution { background: rgba(0, 0, 0, 0.5); color: #999; }
-        [data-theme="dark"] .nyc-map .leaflet-control-attribution a { color: #bbb; }
+        .nyc-map .maplibregl-ctrl-group { border: 1.5px solid #141210; border-radius: 0; box-shadow: none; }
+        .nyc-map .maplibregl-ctrl-group button:focus { box-shadow: none; }
+        [data-theme="dark"] .nyc-map .maplibregl-ctrl-group { border-color: #f0f0f0; background: #1c1a17; }
+        [data-theme="dark"] .nyc-map .maplibregl-ctrl-group button + button { border-top-color: #444; }
+        [data-theme="dark"] .nyc-map .maplibregl-ctrl-icon { filter: invert(1); }
+        .nyc-map .maplibregl-ctrl-attrib { font-size: 9px; }
+        .nyc-map .nyc-pin-wrap { cursor: pointer; }
         .nyc-multi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
         .nyc-multi a {
             display: inline-flex;
@@ -4491,7 +4495,7 @@
         // Newcomers see the top category open so the layout explains itself.
         toggleNycRow(nycIndex.querySelector('.nyc-row'));
 
-        // List / Map switch. The map (Leaflet + CARTO tiles, no API key) loads the first
+        // List / Map switch. The map (MapLibre + OpenFreeMap tiles, no API key) loads the first
         // time Map is picked. One pin per spot; a spot in two categories gets one pin with
         // both icons. Spots with several locations have no single pin, so they sit in a
         // strip under the map and open the same Google Maps search as "Go".
@@ -4499,32 +4503,29 @@
             korean: '🥢', sushi: '🍣', fancy: '🥂', ramen: '🍜', 'fried-chicken': '🍗', tacos: '🌮' };
         const nycMapView = document.getElementById('nycMapView');
         const nycViewBtns = [...document.querySelectorAll('.nyc-view-btn')];
-        let nycMap = null, nycTiles = null;
+        let nycMap = null;
         const nycLoad = (tag, attrs) => new Promise((ok, fail) => {
             const el = Object.assign(document.createElement(tag), attrs);
             el.onload = ok; el.onerror = fail;
             document.head.appendChild(el);
         });
-        let nycLeaflet = null;
-        const nycLoadLeaflet = () => nycLeaflet || (nycLeaflet = Promise.all([
-            nycLoad('link', { rel: 'stylesheet', href: '/js/vendor/leaflet/leaflet.css' }),
-            nycLoad('script', { src: '/js/vendor/leaflet/leaflet.js' })
+        let nycLib = null;
+        const nycLoadLib = () => nycLib || (nycLib = Promise.all([
+            nycLoad('link', { rel: 'stylesheet', href: '/js/vendor/maplibre/maplibre-gl.css' }),
+            nycLoad('script', { src: '/js/vendor/maplibre/maplibre-gl.js' })
         ]));
-        const nycDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
-        function nycSetTiles() {
-            const style = nycDark() ? 'dark_all' : 'light_all';
-            if (nycTiles && nycTiles._nycStyle === style) return;
-            if (nycTiles) nycMap.removeLayer(nycTiles);
-            nycTiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
-                subdomains: 'abcd', maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
-            }).addTo(nycMap);
-            nycTiles._nycStyle = style;
-        }
+        // OpenFreeMap: free vector tiles, no key, no sign-up.
+        const nycStyle = () => 'https://tiles.openfreemap.org/styles/' +
+            (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'positron');
         function nycBuildMap() {
-            nycMap = L.map('nycMap', { fadeAnimation: false, zoomSnap: 0.5, scrollWheelZoom: true, attributionControl: true });
-            nycMap.attributionControl.setPrefix(false);
-            nycSetTiles();
+            nycMap = new maplibregl.Map({
+                container: 'nycMap', style: nycStyle(), center: [-73.99, 40.735], zoom: 12,
+                dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true }, fadeDuration: 0
+            });
+            nycMap.touchZoomRotate.disableRotation();
+            nycMap.keyboard.disableRotation();
+            nycMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+            let style = nycStyle();
             const pins = new Map(), multi = [];
             [...nycCategories].sort((a, b) => a.name.localeCompare(b.name)).forEach(c => c.restaurants.forEach((r, i) => {
                 const entry = { c, r, i };
@@ -4532,39 +4533,39 @@
                 const key = r.name + r.coords.join();
                 pins.has(key) ? pins.get(key).push(entry) : pins.set(key, [entry]);
             }));
-            const bounds = [];
+            const bounds = new maplibregl.LngLatBounds();
             pins.forEach(list => {
                 const { r } = list[0];
-                const icons = list.map(e => NYC_ICONS[e.c.id] || '📍').join('');
-                const w = 22 + 17 * list.length;
-                const marker = L.marker(r.coords, {
-                    icon: L.divIcon({ className: '', html: `<div class="nyc-pin">${icons}</div>`, iconSize: [w, 28], iconAnchor: [w / 2, 14], popupAnchor: [0, -13] }),
-                    title: r.name, riseOnHover: true
-                }).addTo(nycMap);
-                marker.bindPopup(`
+                const lngLat = [r.coords[1], r.coords[0]];
+                const el = document.createElement('div');
+                el.className = 'nyc-pin-wrap';
+                el.title = r.name;
+                el.innerHTML = `<div class="nyc-pin">${list.map(e => NYC_ICONS[e.c.id] || '📍').join('')}</div>`;
+                const popup = new maplibregl.Popup({ closeButton: false, offset: 16, maxWidth: '280px', focusAfterOpen: false }).setHTML(`
                     <div class="nyc-pop-cat">${list.map(e => `${nycEsc(e.c.name)} 0${e.i + 1}`).join(' · ')}</div>
                     <div class="nyc-pop-name">${nycEsc(r.name)}</div>
                     <div class="nyc-pop-hood">${nycEsc(r.neighborhood)}</div>
-                    <a class="nyc-go" href="${nycMapUrl(r)}" target="_blank" rel="noopener">Go <span aria-hidden="true">↗︎</span></a>`,
-                    { closeButton: false, autoPanPadding: [20, 20] });
-                bounds.push(r.coords);
+                    <a class="nyc-go" href="${nycMapUrl(r)}" target="_blank" rel="noopener">Go <span aria-hidden="true">↗︎</span></a>`);
+                new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).setPopup(popup).addTo(nycMap);
+                bounds.extend(lngLat);
             });
-            nycMap.fitBounds(bounds, { padding: [30, 30] });
+            nycMap.fitBounds(bounds, { padding: 30, animate: false });
             document.getElementById('nycMulti').innerHTML = multi.map(({ c, r }) =>
                 `<a href="${nycMapUrl(r)}" target="_blank" rel="noopener"><span aria-hidden="true">${NYC_ICONS[c.id] || '📍'}</span>${nycEsc(r.name)} <small>${nycEsc(r.neighborhood)}</small></a>`).join('');
             // Follow the site's light/dark switch.
-            new MutationObserver(nycSetTiles).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-            // The tab can be hidden while the map is built or resized; re-measure when shown.
+            new MutationObserver(() => { if (nycStyle() !== style) nycMap.setStyle(style = nycStyle()); })
+                .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+            // The tab can be hidden while the map is built; re-measure when shown.
             const tab = document.getElementById('nyc-top-3s');
-            new MutationObserver(() => { if (tab.classList.contains('active')) nycMap.invalidateSize(); })
+            new MutationObserver(() => { if (tab.classList.contains('active')) nycMap.resize(); })
                 .observe(tab, { attributes: true, attributeFilter: ['class'] });
         }
         function nycShowView(view) {
             nycViewBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
             nycIndex.hidden = view !== 'list';
             nycMapView.hidden = view !== 'map';
-            if (view === 'map') nycLoadLeaflet().then(() => {
-                if (!nycMap) nycBuildMap(); else nycMap.invalidateSize();
+            if (view === 'map') nycLoadLib().then(() => {
+                if (!nycMap) nycBuildMap(); else nycMap.resize();
             });
         }
         nycViewBtns.forEach(b => b.addEventListener('click', () => nycShowView(b.dataset.view)));
