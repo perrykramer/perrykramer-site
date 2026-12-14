@@ -1997,6 +1997,142 @@
         @media (prefers-reduced-motion: reduce) {
             .info-body { transition: none; }
         }
+
+        /* ===== Adventures: full-screen photo viewer (mockup: ?cine=a|b|c) ===== */
+        .cine {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: #050505;
+            color: #fff;
+            display: none;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .cine.open { display: block; }
+        body.cine-open { overflow: hidden; }
+        .cine-ambient {
+            position: absolute;
+            inset: -8%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(40px) brightness(0.45) saturate(1.2);
+            transform: scale(1.1);
+            display: none;
+        }
+        .cine-stage { position: absolute; inset: 0; }
+        .cine-slide {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3.5rem 4.5rem 4rem;
+            will-change: transform;
+        }
+        .cine-slide img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+            user-select: none;
+            -webkit-user-drag: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+        }
+        .cine button {
+            position: absolute;
+            z-index: 3;
+            background: none;
+            border: none;
+            padding: 0;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.75;
+            transition: opacity 0.2s, transform 0.2s;
+            filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5));
+        }
+        .cine button:hover { opacity: 1; }
+        .cine button:focus { outline: none; }
+        .cine-close { top: 1rem; right: 1rem; width: 40px; height: 40px; }
+        .cine-close svg { width: 22px; height: 22px; }
+        .cine-prev, .cine-next { top: 50%; width: 44px; height: 64px; transform: translateY(-50%); }
+        .cine-prev { left: 1rem; }
+        .cine-next { right: 1rem; }
+        .cine-prev:hover { transform: translateY(-50%) translateX(-2px); }
+        .cine-next:hover { transform: translateY(-50%) translateX(2px); }
+        .cine-prev svg, .cine-next svg { width: 30px; height: 30px; }
+        /* the back caret only shows up once you've moved */
+        .cine-prev { visibility: hidden; opacity: 0; }
+        .cine.has-prev .cine-prev { visibility: visible; opacity: 0.75; }
+        .cine.has-prev .cine-prev:hover { opacity: 1; }
+        .cine-caption {
+            position: absolute;
+            z-index: 3;
+            left: 1.75rem;
+            bottom: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            margin: 0;
+            font-size: 0.82rem;
+            font-weight: 300;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+            opacity: 0.92;
+            pointer-events: none;
+        }
+        .cine-caption::before { content: ''; width: 22px; height: 1px; background: currentColor; opacity: 0.8; }
+        .cine-caption:empty { display: none; }
+
+        /* B: the photo's own colours glow behind it */
+        .cine-b .cine-ambient { display: block; }
+        .cine-b { background: #000; }
+
+        /* C: a strip of thumbnails along the bottom */
+        .cine-strip {
+            position: absolute;
+            z-index: 3;
+            left: 0; right: 0; bottom: 0;
+            display: none;
+            gap: 6px;
+            padding: 10px 50vw 14px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            touch-action: pan-x;
+        }
+        .cine-strip::-webkit-scrollbar { display: none; }
+        .cine-strip img {
+            height: 54px;
+            width: auto;
+            flex-shrink: 0;
+            border-radius: 3px;
+            opacity: 0.45;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .cine-strip img:hover { opacity: 0.8; }
+        .cine-strip img.active { opacity: 1; outline: 1px solid rgba(255,255,255,0.9); outline-offset: 2px; }
+        .cine-c .cine-strip { display: flex; }
+        .cine-c .cine-slide { padding-bottom: 6.5rem; }
+        .cine-c .cine-caption { bottom: 6rem; }
+
+        @media (max-width: 768px) {
+            .cine-slide { padding: 3.25rem 0 3.5rem; }
+            .cine-slide img { box-shadow: none; }
+            .cine-prev, .cine-next { width: 30px; height: 48px; }
+            .cine-prev { left: 0.25rem; }
+            .cine-next { right: 0.25rem; }
+            .cine-prev svg, .cine-next svg { width: 22px; height: 22px; }
+            .cine-caption { left: 1.1rem; bottom: 1.2rem; font-size: 0.72rem; letter-spacing: 0.12em; }
+            .cine-c .cine-slide { padding-bottom: 5.5rem; }
+            .cine-c .cine-caption { bottom: 5.2rem; }
+            .cine-strip img { height: 44px; }
+        }
     </style>
 </head>
 <body>
@@ -2748,6 +2884,17 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Adventures: full-screen photo viewer -->
+    <div class="cine" id="cine" role="dialog" aria-modal="true" aria-label="Photo">
+        <div class="cine-ambient" id="cineAmbient"></div>
+        <div class="cine-stage" id="cineStage"></div>
+        <button class="cine-close" id="cineClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="cine-prev" id="cinePrev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="cine-next" id="cineNext" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <p class="cine-caption" id="cineCaption"></p>
+        <div class="cine-strip" id="cineStrip"></div>
     </div>
 
     <!-- Roll the dice: one random pick from the current tab -->
@@ -5051,6 +5198,154 @@
                     }
                 }
             }, true);
+        })();
+
+        // ===== Adventures: full-screen photo viewer =====
+        // Tapping a photo opens it full screen. Arrows, ←/→ and swipes move between photos (they slide,
+        // no fades); Esc, the ×, or a swipe down closes. Captions are only the ones already on the photos.
+        (function () {
+            const cine = document.getElementById('cine');
+            const collage = document.getElementById('adventuresCollage');
+            const tab = document.getElementById('adventures');
+            if (!cine || !collage || !tab) return;
+            const stage = document.getElementById('cineStage');
+            const ambient = document.getElementById('cineAmbient');
+            const captionEl = document.getElementById('cineCaption');
+            const strip = document.getElementById('cineStrip');
+
+            // Mockup only: ?cine=a|b|c picks the look
+            const look = (new URLSearchParams(location.search).get('cine') || 'a').toLowerCase();
+            cine.classList.add('cine-' + (/^[abc]$/.test(look) ? look : 'a'));
+
+            const SLIDE_MS = 320;
+            let items = [], index = 0, current = null, busy = false, lastFocus = null;
+
+            function srcOf(item) { const img = item.querySelector('img'); return img.currentSrc || img.src; }
+            function captionOf(item) { const c = item.querySelector('.photo-caption'); return c ? c.textContent : ''; }
+
+            function makeSlide(i, x) {
+                const s = document.createElement('div');
+                s.className = 'cine-slide';
+                s.style.transform = `translateX(${x}px)`;
+                const img = document.createElement('img');
+                img.src = srcOf(items[i]);
+                img.alt = captionOf(items[i]);
+                img.draggable = false;
+                s.appendChild(img);
+                stage.appendChild(s);
+                return s;
+            }
+            function setInfo() {
+                captionEl.textContent = captionOf(items[index]);
+                ambient.style.backgroundImage = `url("${srcOf(items[index])}")`;
+                strip.querySelectorAll('img').forEach((t, k) => t.classList.toggle('active', k === index));
+                const t = strip.children[index];
+                if (t && cine.classList.contains('cine-c')) t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+                // warm up the neighbours
+                [index + 1, index - 1].forEach(k => { const it = items[(k + items.length) % items.length]; if (it) new Image().src = srcOf(it); });
+            }
+            function go(step, fromDx = 0) {
+                if (busy || items.length < 2 || !step) return;
+                busy = true;
+                cine.classList.add('has-prev');
+                const W = window.innerWidth;
+                const dir = step > 0 ? 1 : -1;
+                index = (index + step + items.length) % items.length;
+                const incoming = makeSlide(index, dir * W + fromDx);
+                const outgoing = current;
+                void incoming.offsetWidth;
+                [incoming, outgoing].forEach(el => { el.style.transition = `transform ${SLIDE_MS}ms cubic-bezier(0.22, 0.8, 0.24, 1)`; });
+                incoming.style.transform = 'translateX(0)';
+                outgoing.style.transform = `translateX(${-dir * W}px)`;
+                current = incoming;
+                setInfo();
+                setTimeout(() => { outgoing.remove(); incoming.style.transition = ''; busy = false; }, SLIDE_MS);
+            }
+            function jump(i) {
+                if (i === index) return;
+                go(i - index);
+            }
+            function open(item) {
+                items = Array.from(collage.querySelectorAll('.photo-item')).filter(el => el.style.display !== 'none');
+                index = Math.max(0, items.indexOf(item));
+                stage.innerHTML = '';
+                cine.classList.remove('has-prev');
+                strip.innerHTML = '';
+                if (cine.classList.contains('cine-c')) {
+                    items.forEach((it, k) => {
+                        const t = document.createElement('img');
+                        t.src = srcOf(it); t.alt = ''; t.loading = 'lazy';
+                        t.addEventListener('click', () => jump(k));
+                        strip.appendChild(t);
+                    });
+                }
+                current = makeSlide(index, 0);
+                lastFocus = document.activeElement;
+                cine.classList.add('open');
+                document.body.classList.add('cine-open');
+                setInfo();
+                if (cine.classList.contains('cine-c')) { const t = strip.children[index]; if (t) t.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+            }
+            function close() {
+                cine.classList.remove('open');
+                document.body.classList.remove('cine-open');
+                stage.innerHTML = '';
+                if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+            }
+
+            // Take over photo taps in Adventures (before the card viewer sees them)
+            tab.addEventListener('click', (e) => {
+                const item = e.target.closest('.photo-item');
+                if (!item || !tab.contains(item)) return;
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                open(item);
+            }, true);
+
+            document.getElementById('cineClose').addEventListener('click', close);
+            document.getElementById('cineNext').addEventListener('click', () => go(1));
+            document.getElementById('cinePrev').addEventListener('click', () => go(-1));
+            // Clicking the dark space around the photo closes it
+            stage.addEventListener('click', (e) => { if (e.target.classList.contains('cine-slide')) close(); });
+            document.addEventListener('keydown', (e) => {
+                if (!cine.classList.contains('open')) return;
+                if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); }
+                else if (e.key === 'ArrowRight') { e.stopImmediatePropagation(); go(1); }
+                else if (e.key === 'ArrowLeft') { e.stopImmediatePropagation(); go(-1); }
+            }, true);
+
+            // Swipe: the photo follows your finger sideways; a swipe down closes
+            let sx = 0, sy = 0, dx = 0, dy = 0, mode = null, t0 = 0;
+            stage.addEventListener('touchstart', (e) => {
+                if (busy || e.touches.length > 1) return;
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = dy = 0; mode = null; t0 = Date.now();
+            }, { passive: true });
+            stage.addEventListener('touchmove', (e) => {
+                if (busy || !current) return;
+                dx = e.touches[0].clientX - sx; dy = e.touches[0].clientY - sy;
+                if (!mode && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) mode = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                if (mode === 'x') current.style.transform = `translateX(${dx}px)`;
+                if (mode === 'y' && dy > 0) {
+                    current.style.transform = `translateY(${dy}px) scale(${Math.max(0.85, 1 - dy / 1500)})`;
+                    cine.style.backgroundColor = `rgba(5,5,5,${Math.max(0.4, 1 - dy / 400)})`;
+                }
+            }, { passive: true });
+            stage.addEventListener('touchend', () => {
+                if (!current || busy) return;
+                const fast = Date.now() - t0 < 250;
+                if (mode === 'x' && (Math.abs(dx) > window.innerWidth * 0.2 || (fast && Math.abs(dx) > 40))) {
+                    go(dx < 0 ? 1 : -1, dx);
+                } else if (mode === 'y' && (dy > 110 || (fast && dy > 50))) {
+                    cine.style.backgroundColor = '';
+                    close();
+                } else if (mode) {
+                    current.style.transition = 'transform 220ms ease';
+                    current.style.transform = 'translateX(0)';
+                    cine.style.backgroundColor = '';
+                    const c = current; setTimeout(() => { c.style.transition = ''; }, 220);
+                }
+                mode = null;
+            });
         })();
     </script>
 </body>
