@@ -2843,6 +2843,13 @@
                 <p>I like to travel, and I'm lucky to have ventured to the various place I've been so far. When you travel, you force yourself to shift your perspective. I find other languages particularly fascinating and plan to continue learning German among others.</p>
                 <p>Here are some pics from past adventures.</p>
             </div>
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="asia">Asia</button>
+                <button class="filter-btn" data-filter="europe">Europe</button>
+                <button class="filter-btn" data-filter="africa">Africa</button>
+                <button class="filter-btn" data-filter="north-america">North America</button>
+            </div>
             <div class="photo-collage" id="adventuresCollage"></div>
         </div>
 
@@ -3440,7 +3447,7 @@
                 btn.classList.add('active');
                 
                 const filterValue = btn.getAttribute('data-filter');
-                const items = parent.querySelectorAll('.grid-item');
+                const items = parent.querySelectorAll('.grid-item, .photo-item');
                 
                 items.forEach(item => {
                     if (filterValue === 'all') {
@@ -3601,12 +3608,33 @@
             { fileName: "Adventure image000000.jpg", caption: "", size: "medium", w: 1600, h: 1200 },
         ];
 
+        // Continent for the Adventures filters, from the country (or place) at the start of the file name.
+        // Photos we can't place yet (most "Adventure ..." files) only show under All.
+        const CONTINENTS = {
+            asia: ['Japan', 'Indonesia', 'Vietnam', 'Thailand', 'Singapore', 'Cambodia', 'Mt Fuji', 'Tokyo', 'Osaka Castle', 'Red Bamboo',
+                'Temple in Tokyo', 'Ichiran Ramen', 'Omakase Sushi', 'Saihoji Moss Temple', 'Lily Pad Pond', 'Statue Flower Pot',
+                'Cliff in Bali', 'Gili Air Beach', 'Sunset on Gili Air', 'Komodo Dragon', 'Komodo Island', 'Three Color Beaches',
+                'Putu! In Bali', 'Ha Giang Loop Vietnam', 'Paddle Boarding in Vietnam', 'Thai Cooking Class Koh Tao', 'Biking in Singapore', 'Singapore Skyline'],
+            europe: ['Portugal', 'Spain', 'Germany', 'France', 'Switzerland', 'Italy', 'Czech Republic', 'Hungary', 'Netherlands', 'United Kingdom', 'Denmark',
+                'Adventure 3d583861'],
+            africa: ['Egypt', 'South Africa', 'Adventure IMG_6119'],
+            'north-america': ['United States', 'LA Beach', 'Guatemala', 'Aruba']
+        };
+        function continentOf(fileName) {
+            const name = fileName.replace(/\.[^.]+$/, '');
+            for (const [c, places] of Object.entries(CONTINENTS)) {
+                if (places.some(pl => name === pl || name.startsWith(pl + ' ') || name.startsWith(pl + ' ('))) return c;
+            }
+            return '';
+        }
+
         // Populate adventures collage
         const adventuresCollage = document.getElementById('adventuresCollage');
         if (adventuresCollage) {
             adventurePhotos.forEach(photo => {
                 const photoItem = document.createElement('div');
                 photoItem.className = `photo-item ${photo.size}`;
+                photoItem.dataset.tags = continentOf(photo.fileName);
                 
                 const img = document.createElement('img');
                 // Web-sized copy (max 1200px) of the original phone photo: the 12-megapixel originals
