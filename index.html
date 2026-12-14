@@ -682,6 +682,56 @@
             margin: 0 0 0.75rem;
         }
 
+        /* Writing & Projects: Substack email signup, black and white, no glow or fade */
+        .substack-signup {
+            display: flex;
+            gap: 0.5rem;
+            max-width: 420px;
+        }
+
+        .substack-signup input[type="email"] {
+            flex: 1;
+            min-width: 0;
+            padding: 0.6rem 0.9rem;
+            font: inherit;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            border: 1px solid var(--text-tertiary);
+            border-radius: 6px;
+            outline: none;
+            box-shadow: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .substack-signup input[type="email"]::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .substack-signup input[type="email"]:focus {
+            border-color: var(--text-primary);
+        }
+
+        .substack-signup button {
+            padding: 0.6rem 1.1rem;
+            font: inherit;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--bg-primary);
+            background: var(--text-primary);
+            border: 1px solid var(--text-primary);
+            border-radius: 6px;
+            cursor: pointer;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .substack-signup button:focus-visible {
+            outline: 2px solid var(--text-primary);
+            outline-offset: 2px;
+        }
+
         /* Same vermilion as the ink illustrations; a lighter tint keeps it readable on the dark page */
         .mm-accent {
             color: #b8321f;
@@ -2954,7 +3004,15 @@
 
         <div id="writing-and-projects" class="tab-content">
             <div class="mm-intro section-intro">
-                <p>Things I've written and made. The essays are from my Substack, <a class="mm-accent" href="https://perrykramer.substack.com" target="_blank" rel="noopener noreferrer">Where's Perry</a>.</p>
+                <!-- Substack's own no-JS signup: a normal browser POST in a new tab, so Substack
+                     handles any captcha/confirmation itself. Words are placeholders pending Perry's OK. -->
+                <form class="substack-signup" action="https://perrykramer.substack.com/api/v1/free?nojs=true" method="post" target="_blank">
+                    <input type="hidden" name="source" value="embed">
+                    <input type="hidden" name="first_url" value="https://perrykramer.com/writing-and-projects">
+                    <input type="hidden" name="current_url" value="https://perrykramer.com/writing-and-projects">
+                    <input type="email" name="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
+                    <button type="submit">Subscribe</button>
+                </form>
             </div>
             <div class="work-grid" id="workGrid"></div>
         </div>
@@ -4483,6 +4541,11 @@
         // Image info overlay is now a link — no JS needed
 
         // Handle placeholder links (href="#") - show "Work in progress" message
+        // Substack signup opens Substack in a new tab; clear the box here once it's sent
+        document.querySelectorAll('.substack-signup').forEach(form => {
+            form.addEventListener('submit', () => setTimeout(() => form.reset(), 0));
+        });
+
         // Hero photo info button: a tap opens the caption (with its Substack link), another tap closes it
         document.querySelectorAll('.image-info-overlay').forEach(box => {
             const setOpen = (open) => {
