@@ -1092,6 +1092,100 @@
             .nyc-go { margin: 0.2rem 0 1.5rem; }
         }
 
+        /* NYC Top 3's map view: List/Map switch, then a Leaflet map with one emoji pin per
+           spot. Spots with several locations sit in a strip under the map. No fades. */
+        .nyc-views {
+            display: inline-flex;
+            border: 1.5px solid var(--text-primary);
+            margin: 0 0 1.1rem;
+        }
+        .nyc-view-btn {
+            all: unset;
+            cursor: pointer;
+            padding: 0.4rem 1.1rem;
+            font: 700 0.72rem 'Space Grotesk', sans-serif;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-primary);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .nyc-view-btn + .nyc-view-btn { border-left: 1.5px solid var(--text-primary); }
+        .nyc-view-btn[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary, #fff); }
+        .nyc-view-btn:focus-visible { outline: 2px solid #b8321f; outline-offset: 2px; }
+        .nyc-map-view[hidden], .nyc-index[hidden] { display: none; }
+        .nyc-map {
+            height: min(72vh, 720px);
+            min-height: 380px;
+            border: 1.5px solid var(--text-primary);
+            background: #f2efe9;
+            font-family: 'Space Grotesk', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        [data-theme="dark"] .nyc-map { background: #1c1c1c; }
+        .nyc-map:focus, .nyc-map *:focus { outline: none; }
+        .nyc-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            height: 28px;
+            min-width: 28px;
+            padding: 0 3px;
+            box-sizing: border-box;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        [data-theme="dark"] .nyc-pin { background: #2a2a2a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+        .nyc-map .leaflet-popup-content-wrapper {
+            border-radius: 0;
+            border: 1.5px solid #141210;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+            background: #fff;
+            color: #141210;
+        }
+        .nyc-map .leaflet-popup-tip { background: #fff; border: 1.5px solid #141210; box-shadow: none; }
+        [data-theme="dark"] .nyc-map .leaflet-popup-content-wrapper,
+        [data-theme="dark"] .nyc-map .leaflet-popup-tip { background: #1c1a17; color: #f0f0f0; border-color: #f0f0f0; }
+        .nyc-map .leaflet-popup-content { margin: 0.8rem 1rem 0.9rem; min-width: 150px; }
+        .nyc-map a.leaflet-popup-close-button { color: inherit; top: 4px; right: 4px; }
+        .nyc-pop-cat {
+            font: 700 0.66rem 'Space Grotesk', sans-serif;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #b8321f;
+        }
+        [data-theme="dark"] .nyc-pop-cat { color: #e0604a; }
+        .nyc-pop-name { font: 500 1rem/1.25 'Space Grotesk', sans-serif; margin: 0.15rem 0 0.05rem; }
+        .nyc-pop-hood { font: 500 0.78rem 'Space Grotesk', sans-serif; opacity: 0.65; margin-bottom: 0.7rem; }
+        .nyc-map .nyc-go { color: inherit; border: 1.5px solid currentColor; margin: 0; }
+        .nyc-map .nyc-go:hover, .nyc-map .nyc-go:focus-visible { color: #f3eee3; background: #b8321f; border-color: #b8321f; }
+        .nyc-map .leaflet-popup-content p { margin: 0; }
+        .nyc-map .leaflet-bar { border: 1.5px solid #141210; border-radius: 0; box-shadow: none; }
+        [data-theme="dark"] .nyc-map .leaflet-bar { border-color: #f0f0f0; }
+        .nyc-map .leaflet-bar a { border-radius: 0 !important; color: #141210; font-weight: 400; }
+        [data-theme="dark"] .nyc-map .leaflet-bar a { background: #1c1a17; color: #f0f0f0; border-color: #444; }
+        .nyc-map .leaflet-control-attribution { font-size: 9px; background: rgba(255, 255, 255, 0.6); }
+        [data-theme="dark"] .nyc-map .leaflet-control-attribution { background: rgba(0, 0, 0, 0.5); color: #999; }
+        [data-theme="dark"] .nyc-map .leaflet-control-attribution a { color: #bbb; }
+        .nyc-multi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+        .nyc-multi a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.75rem 0.35rem 0.5rem;
+            border: 1px solid var(--text-secondary);
+            color: var(--text-primary);
+            text-decoration: none;
+            font: 500 0.85rem 'Space Grotesk', sans-serif;
+        }
+        .nyc-multi a span { font-size: 1.05rem; }
+        .nyc-multi a small { font-size: 0.75rem; color: var(--text-secondary); }
+        .nyc-multi a:hover { border-color: var(--text-primary); }
+
         /* Book Modal */
         .book-modal {
             display: none;
@@ -2964,7 +3058,15 @@
                 <p>I live in the East Village as of December 2026 when I'm writing this. I'm a Georgia boy born and raised, but I've come to love New York City, and one of my favorite parts of living here is trying new restaurants.</p>
                 <p>Here are my favorites at the moment, top 3 for each category</p>
             </div>
+            <div class="nyc-views" role="group">
+                <button type="button" class="nyc-view-btn" data-view="list" aria-pressed="true">List</button>
+                <button type="button" class="nyc-view-btn" data-view="map" aria-pressed="false">Map</button>
+            </div>
             <div class="nyc-index" id="nycIndex"></div>
+            <div class="nyc-map-view" id="nycMapView" hidden>
+                <div class="nyc-map" id="nycMap"></div>
+                <div class="nyc-multi" id="nycMulti"></div>
+            </div>
         </div>
     </section>
 
@@ -3768,6 +3870,7 @@
                     {
                         name: "Salt's Cure",
                         neighborhood: 'West Village',
+                        coords: [40.73117, -74.00447],
                         image: 'https://cdn.enprimeurclub.com/storage/v1/object/public/images/restaurants/ab785491-580f-45e2-b826-0568eec819c9/hero1.jpg?width=800&quality=75',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -3775,6 +3878,7 @@
                     {
                         name: 'Golden Diner',
                         neighborhood: 'Chinatown',
+                        coords: [40.71200, -73.99480],
                         image: 'https://media.ffycdn.net/us/nyc-tourism/ocfKNtyhuCU9MixSJUf3.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -3782,6 +3886,7 @@
                     {
                         name: 'B&H Dairy',
                         neighborhood: 'East Village',
+                        coords: [40.72830, -73.98750],
                         image: 'https://media.ffycdn.net/us/nyc-tourism/KQ1fdx2626feYWRJb4fx.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -3796,6 +3901,7 @@
                     {
                         name: 'Barney Greengrass',
                         neighborhood: 'Upper West Side',
+                        coords: [40.78820, -73.97520],
                         image: 'images/nyc top 3s/Restaurant pics/Barney Greengrass.jpg',
                         description: 'Old school deli around since 1908 that specializes in smoked fish and handles all transactions with cash and paper receipts.',
                         recommendation: 'Get this: Sturgeon and Nova Scotia Salmon sandwich'
@@ -3803,6 +3909,7 @@
                     {
                         name: 'Tompkins Square Bagels',
                         neighborhood: 'East Village',
+                        coords: [40.72900, -73.98140],
                         image: 'images/nyc top 3s/Restaurant pics/Thompkins Square Bagles.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Sausage egg and cheese on an everything bagel with a dollop of cream cheese (you\'ll need extra napkins)'
@@ -3824,6 +3931,7 @@
                     {
                         name: 'Au Cheval',
                         neighborhood: 'Tribeca',
+                        coords: [40.71800, -74.00180],
                         image: 'images/nyc top 3s/Restaurant pics/Au Cheval.jpg',
                         description: 'Swanky spot tucked away in an alley serving the same burger as the famed 4 Charles.',
                         recommendation: 'Get this: Double Cheeseburger with bacon and egg'
@@ -3831,6 +3939,7 @@
                     {
                         name: 'Nowon',
                         neighborhood: 'East Village',
+                        coords: [40.72430, -73.98300],
                         image: 'images/nyc top 3s/Restaurant pics/Nowon.jpg',
                         description: 'Korean American spot with walk-in seats at the bar, hip-hop music on the speakers, and kimchi on the burgers.',
                         recommendation: 'Get this: The Legendary Cheeseburger with bacon and egg'
@@ -3838,6 +3947,7 @@
                     {
                         name: "Lions Bar & Grill",
                         neighborhood: 'East Village',
+                        coords: [40.72741, -73.98514],
                         // Placeholder photo hotlinked from The Infatuation until Perry swaps in his own.
                         image: 'https://res.cloudinary.com/the-infatuation/image/upload/c_fill,w_800,ar_4:3,g_center,f_jpg/images/022224_LIONSBAR_0197_icz2jn',
                         description: 'Coming soon!',
@@ -3853,6 +3963,7 @@
                     {
                         name: "L'Industrie Pizzeria",
                         neighborhood: 'SoHo',
+                        coords: [40.71930, -73.99700],
                         image: "images/nyc top 3s/Restaurant pics/L'Industrie.jpg.png",
                         description: 'Big, thin-crust slices topped with burrata and ricotta. Order a full pie ahead to avoid the line.',
                         recommendation: 'Get this: New Yorker (as seen in the photo, it tastes as good as it looks)'
@@ -3860,6 +3971,7 @@
                     {
                         name: "Prince St. Pizza",
                         neighborhood: 'Nolita',
+                        coords: [40.72310, -73.99450],
                         image: 'images/nyc top 3s/Restaurant pics/Prince St.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: The Naughty Pie (spicy vodka sauce, hot honey, and 50% chance of staining your shirt)'
@@ -3867,6 +3979,7 @@
                     {
                         name: "Cello's Pizzeria",
                         neighborhood: 'East Village',
+                        coords: [40.72870, -73.98860],
                         // Placeholder photo hotlinked from En Primeur Club until Perry swaps in his own.
                         image: 'https://cdn.enprimeurclub.com/storage/v1/object/public/images/restaurants/b1fae621-a501-4013-8ba7-4015c2a7013b/hero1.jpg?width=800&quality=75',
                         description: 'Coming soon!',
@@ -3882,6 +3995,7 @@
                     {
                         name: 'Carnitas Ramirez',
                         neighborhood: 'East Village',
+                        coords: [40.72180, -73.98220],
                         image: 'images/nyc top 3s/Restaurant pics/Carnitas Ramirez.jpg.png',
                         description: 'A beloved taco spot that also does a standout torta. Wednesday through Friday, 1–5pm, there\'s a $15 lunch special: pork sandwich, chicharrones, and a drink. Great value for a great sandwich.',
                         recommendation: 'Get this: Torta de Carnitas Lunch Special (don\'t forget to load up on the free salsa and pickled peppers)'
@@ -3889,6 +4003,7 @@
                     {
                         name: "Faicco's Italian Specialties",
                         neighborhood: 'West Village',
+                        coords: [40.73130, -74.00300],
                         image: 'images/nyc top 3s/Restaurant pics/Faicco\'s.jpg',
                         description: 'Italian deli turning out massive Italian sandwiches loaded with meat since 1900. Consider saving half for dinner.',
                         recommendation: 'Get this: Italian Special (the house combo, piled high with cured meats)'
@@ -3896,6 +4011,7 @@
                     {
                         name: "Danny & Coop's Cheesesteaks",
                         neighborhood: 'East Village',
+                        coords: [40.72750, -73.98220],
                         image: 'images/nyc top 3s/Restaurant pics/Danny and Coops.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Cheesesteak Sandwich with a side of sweet peppers'
@@ -3910,6 +4026,7 @@
                     {
                         name: 'Sappe',
                         neighborhood: 'West Village',
+                        coords: [40.73930, -74.00150],
                         image: 'images/nyc top 3s/Restaurant pics/Sappe.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Crying Tiger (Thai-seasoned ribeye with a spicy sauce)'
@@ -3917,6 +4034,7 @@
                     {
                         name: 'Valla Table',
                         neighborhood: 'Hell\'s Kitchen',
+                        coords: [40.76160, -73.99350],
                         image: 'images/nyc top 3s/Restaurant pics/Valla Table.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Massaman Nong'
@@ -3924,6 +4042,7 @@
                     {
                         name: 'Terra Thai',
                         neighborhood: 'East Village',
+                        coords: [40.72400, -73.98250],
                         // Placeholder photo hotlinked from Wanderlog until Perry swaps in his own.
                         image: 'https://itin-dev.wanderlogstatic.com/freeImage/NhXDToFfoeWZC9djhqyLeIzQK1ARe0kq',
                         description: 'Coming soon!',
@@ -3939,6 +4058,7 @@
                     {
                         name: 'Kisa',
                         neighborhood: 'Lower East Side',
+                        coords: [40.72284, -73.98899],
                         image: 'images/nyc top 3s/Restaurant pics/Kisa.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Platter with Bulgogi'
@@ -3946,6 +4066,7 @@
                     {
                         name: 'Thursday Kitchen',
                         neighborhood: 'East Village',
+                        coords: [40.72730, -73.98380],
                         image: 'images/nyc top 3s/Restaurant pics/Thursday Kitchen.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Steak, lucky noodle, edamame dumpling'
@@ -3953,6 +4074,7 @@
                     {
                         name: 'Gan-Hoo Barbeque',
                         neighborhood: 'Koreatown',
+                        coords: [40.74519, -73.98416],
                         image: 'images/nyc top 3s/Restaurant pics/Gan-Hoo BBQ.jpg',
                         description: 'Tabletop Korean barbecue with small gas grills. Go with friends, and don\'t overcook the wagyu.',
                         recommendation: 'Get this: Meat Lover\'s Stair Combo'
@@ -3967,6 +4089,7 @@
                     {
                         name: 'Omakase by Korami',
                         neighborhood: 'Hell\'s Kitchen',
+                        coords: [40.76360, -73.98950],
                         image: 'images/nyc top 3s/Restaurant pics/Omakase by Korami.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Omakase'
@@ -3981,6 +4104,7 @@
                     {
                         name: 'Sushi Hatsune',
                         neighborhood: 'Chinatown',
+                        coords: [40.71600, -73.99300],
                         image: 'images/nyc top 3s/Restaurant pics/Sushi Hatsune.jpg',
                         description: 'A go-to spot for high-quality sushi delivery.',
                         recommendation: 'Get this: Tuna Lovers Combo (skip the uni if you\'re ordering delivery)'
@@ -3995,6 +4119,7 @@
                     {
                         name: 'One White Street',
                         neighborhood: 'Tribeca',
+                        coords: [40.71940, -74.00630],
                         image: 'https://blog.resy.com/wp-content/uploads/2021/07/One-White_Interiors_2nd-Fl_008-906x604.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4002,6 +4127,7 @@
                     {
                         name: 'Blue Hill',
                         neighborhood: 'Greenwich Village',
+                        coords: [40.73220, -73.99960],
                         image: 'https://media.timeout.com/images/105282238/800/600/image.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4009,6 +4135,7 @@
                     {
                         name: 'Naro',
                         neighborhood: 'Rockefeller Center',
+                        coords: [40.75843, -73.97872],
                         image: 'https://media.ffycdn.net/us/nyc-tourism/sU1tSTdvcyxZZ9bEKx1C.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4023,6 +4150,7 @@
                     {
                         name: 'TabeTomo',
                         neighborhood: 'East Village',
+                        coords: [40.72680, -73.98330],
                         image: 'https://media.ffycdn.net/us/nyc-tourism/e5CrJVEgnnucopeFVr4L.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Tsukemen'
@@ -4030,6 +4158,7 @@
                     {
                         name: 'Toribro Ramen',
                         neighborhood: "Hell's Kitchen",
+                        coords: [40.76450, -73.98800],
                         image: 'https://www.tastingtable.com/img/gallery/the-hole-in-the-wall-ramen-shop-in-nyc-you-need-to-visit-at-least-once/what-people-have-to-say-about-toribro-ramen-1759217929.jpg',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4037,6 +4166,7 @@
                     {
                         name: 'Ivan Ramen',
                         neighborhood: 'Lower East Side',
+                        coords: [40.72100, -73.98450],
                         image: 'https://media.ffycdn.net/us/nyc-tourism/tDM3bPHr3ezJ3SfSNoaT.jpg?cid=client-a2cq4jk567tqfgem&width=800&quality=75&height=600',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4051,6 +4181,7 @@
                     {
                         name: 'The Commodore',
                         neighborhood: 'Williamsburg',
+                        coords: [40.71400, -73.95550],
                         image: 'https://res.cloudinary.com/the-infatuation/image/upload/c_fill,w_800,ar_4:3,g_center,f_jpg/cms/media/reviews/the-commodore/banners/The-Commodore-NYC_0',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Fried chicken with biscuits'
@@ -4058,6 +4189,7 @@
                     {
                         name: 'Bobwhite Counter',
                         neighborhood: 'East Village',
+                        coords: [40.72370, -73.97830],
                         image: 'https://res.cloudinary.com/the-infatuation/image/upload/c_fill,w_800,ar_4:3,g_center,f_jpg/images/2_Piece_Combo_leoatv',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Kale quinoa wrap'
@@ -4065,6 +4197,7 @@
                     {
                         name: "Raising Cane's",
                         neighborhood: 'Astor Place',
+                        coords: [40.72980, -73.99200],
                         image: 'https://nyunews.com/wp-content/uploads/2023/09/culuture-canes-1.jpg',
                         description: "Yes, it's a big chain. Don't care. My list. Good chicken.",
                         recommendation: 'Get this: Caniac Combo'
@@ -4079,6 +4212,7 @@
                     {
                         name: "Beto's Carnitas & Guisados",
                         neighborhood: 'Lower East Side',
+                        coords: [40.71950, -73.98490],
                         image: 'https://res.cloudinary.com/the-infatuation/image/upload/c_fill,w_800,ar_4:3,g_center,f_jpg/images/NYC_CarnitasTorta_Lifestyle_KatePrevite_00002_qcwzjj',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4086,6 +4220,7 @@
                     {
                         name: 'Carnitas Ramirez',
                         neighborhood: 'East Village',
+                        coords: [40.72180, -73.98220],
                         image: 'https://res.cloudinary.com/the-infatuation/image/upload/c_fill,w_800,ar_4:3,g_center,f_jpg/images/CarnitasRamirez__Chamorro_Taco_AlexStaniloff_NYC-1_1_f0apwu',
                         description: 'Coming soon!',
                         recommendation: 'Get this: Coming soon!'
@@ -4355,6 +4490,84 @@
         });
         // Newcomers see the top category open so the layout explains itself.
         toggleNycRow(nycIndex.querySelector('.nyc-row'));
+
+        // List / Map switch. The map (Leaflet + CARTO tiles, no API key) loads the first
+        // time Map is picked. One pin per spot; a spot in two categories gets one pin with
+        // both icons. Spots with several locations have no single pin, so they sit in a
+        // strip under the map and open the same Google Maps search as "Go".
+        const NYC_ICONS = { breakfast: '🍳', bagels: '🥯', burgers: '🍔', pizza: '🍕', sandwiches: '🥪', thai: '🍛',
+            korean: '🥢', sushi: '🍣', fancy: '🥂', ramen: '🍜', 'fried-chicken': '🍗', tacos: '🌮' };
+        const nycMapView = document.getElementById('nycMapView');
+        const nycViewBtns = [...document.querySelectorAll('.nyc-view-btn')];
+        let nycMap = null, nycTiles = null;
+        const nycLoad = (tag, attrs) => new Promise((ok, fail) => {
+            const el = Object.assign(document.createElement(tag), attrs);
+            el.onload = ok; el.onerror = fail;
+            document.head.appendChild(el);
+        });
+        let nycLeaflet = null;
+        const nycLoadLeaflet = () => nycLeaflet || (nycLeaflet = Promise.all([
+            nycLoad('link', { rel: 'stylesheet', href: '/js/vendor/leaflet/leaflet.css' }),
+            nycLoad('script', { src: '/js/vendor/leaflet/leaflet.js' })
+        ]));
+        const nycDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+        function nycSetTiles() {
+            const style = nycDark() ? 'dark_all' : 'light_all';
+            if (nycTiles && nycTiles._nycStyle === style) return;
+            if (nycTiles) nycMap.removeLayer(nycTiles);
+            nycTiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
+                subdomains: 'abcd', maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+            }).addTo(nycMap);
+            nycTiles._nycStyle = style;
+        }
+        function nycBuildMap() {
+            nycMap = L.map('nycMap', { fadeAnimation: false, zoomSnap: 0.5, scrollWheelZoom: true, attributionControl: true });
+            nycMap.attributionControl.setPrefix(false);
+            nycSetTiles();
+            const pins = new Map(), multi = [];
+            [...nycCategories].sort((a, b) => a.name.localeCompare(b.name)).forEach(c => c.restaurants.forEach((r, i) => {
+                const entry = { c, r, i };
+                if (!r.coords) { multi.push(entry); return; }
+                const key = r.name + r.coords.join();
+                pins.has(key) ? pins.get(key).push(entry) : pins.set(key, [entry]);
+            }));
+            const bounds = [];
+            pins.forEach(list => {
+                const { r } = list[0];
+                const icons = list.map(e => NYC_ICONS[e.c.id] || '📍').join('');
+                const w = 22 + 17 * list.length;
+                const marker = L.marker(r.coords, {
+                    icon: L.divIcon({ className: '', html: `<div class="nyc-pin">${icons}</div>`, iconSize: [w, 28], iconAnchor: [w / 2, 14], popupAnchor: [0, -13] }),
+                    title: r.name, riseOnHover: true
+                }).addTo(nycMap);
+                marker.bindPopup(`
+                    <div class="nyc-pop-cat">${list.map(e => `${nycEsc(e.c.name)} 0${e.i + 1}`).join(' · ')}</div>
+                    <div class="nyc-pop-name">${nycEsc(r.name)}</div>
+                    <div class="nyc-pop-hood">${nycEsc(r.neighborhood)}</div>
+                    <a class="nyc-go" href="${nycMapUrl(r)}" target="_blank" rel="noopener">Go <span aria-hidden="true">↗︎</span></a>`,
+                    { closeButton: false, autoPanPadding: [20, 20] });
+                bounds.push(r.coords);
+            });
+            nycMap.fitBounds(bounds, { padding: [30, 30] });
+            document.getElementById('nycMulti').innerHTML = multi.map(({ c, r }) =>
+                `<a href="${nycMapUrl(r)}" target="_blank" rel="noopener"><span aria-hidden="true">${NYC_ICONS[c.id] || '📍'}</span>${nycEsc(r.name)} <small>${nycEsc(r.neighborhood)}</small></a>`).join('');
+            // Follow the site's light/dark switch.
+            new MutationObserver(nycSetTiles).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+            // The tab can be hidden while the map is built or resized; re-measure when shown.
+            const tab = document.getElementById('nyc-top-3s');
+            new MutationObserver(() => { if (tab.classList.contains('active')) nycMap.invalidateSize(); })
+                .observe(tab, { attributes: true, attributeFilter: ['class'] });
+        }
+        function nycShowView(view) {
+            nycViewBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+            nycIndex.hidden = view !== 'list';
+            nycMapView.hidden = view !== 'map';
+            if (view === 'map') nycLoadLeaflet().then(() => {
+                if (!nycMap) nycBuildMap(); else nycMap.invalidateSize();
+            });
+        }
+        nycViewBtns.forEach(b => b.addEventListener('click', () => nycShowView(b.dataset.view)));
 
         // Book Modal
         const bookModal = document.getElementById('book-modal');
