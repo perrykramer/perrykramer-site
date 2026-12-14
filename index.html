@@ -4266,7 +4266,46 @@
                 html.style.scrollBehavior = old;
             }
         }
-        function toggleNycRow(row) {
+        // On phones the spots stack, each with its photo under it, so opening a row
+        // pushes #2 and #3 down by the photos above them. After a tap on a spot, scroll
+        // alongside the opening (same duration and easing) so the tapped spot ends up
+        // just under the sticky tab row. Nothing moves if it already fits on screen.
+        const nycEase = (() => { // cubic-bezier(0.4, 0, 0.2, 1), as in the CSS
+            const bx = t => 3 * 0.4 * t * (1 - t) ** 2 + 3 * 0.2 * t * t * (1 - t) + t ** 3;
+            const by = t => 3 * t * t * (1 - t) + t ** 3;
+            return x => { let lo = 0, hi = 1; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; bx(m) < x ? lo = m : hi = m; } return by((lo + hi) / 2); };
+        })();
+        let nycScrollRun = 0;
+        function nycRevealSpot(row, index) {
+            const details = [...row.querySelectorAll('.nyc-detail')];
+            if (getComputedStyle(row.querySelector('.nyc-more')).display !== 'contents') return;
+            const slot = row.querySelectorAll('.nyc-slot')[index], detail = details[index];
+            const growth = details.slice(0, index).reduce((sum, d) => sum + d.scrollHeight, 0);
+            const tabs = document.querySelector('.tabs');
+            const top = (tabs ? tabs.getBoundingClientRect().bottom : 0) + 8;
+            const finalTop = slot.getBoundingClientRect().top + growth;
+            const finalBottom = finalTop + slot.offsetHeight + detail.scrollHeight;
+            if (finalTop >= top && finalBottom <= window.innerHeight) return;
+            const from = window.scrollY, delta = finalTop - top;
+            const run = ++nycScrollRun, start = performance.now();
+            const html = document.documentElement, old = html.style.scrollBehavior;
+            html.style.scrollBehavior = 'auto'; // the page scrolls smoothly by default
+            const stop = () => {
+                if (run === nycScrollRun) nycScrollRun++;
+                html.style.scrollBehavior = old;
+                ['touchstart', 'wheel'].forEach(t => window.removeEventListener(t, stop));
+            };
+            // A finger or wheel on the page takes over right away.
+            ['touchstart', 'wheel'].forEach(t => window.addEventListener(t, stop, { passive: true }));
+            const step = now => {
+                if (run !== nycScrollRun) return;
+                const t = Math.min(1, (now - start) / NYC_MS);
+                window.scrollTo(0, from + delta * nycEase(t));
+                if (t < 1) requestAnimationFrame(step); else stop();
+            };
+            requestAnimationFrame(step);
+        }
+        function toggleNycRow(row, spot) {
             const opening = !row.classList.contains('open');
             nycIndex.querySelectorAll('.nyc-row.open').forEach(r => {
                 r.classList.remove('open');
@@ -4279,6 +4318,7 @@
                 row.classList.add('open');
                 row.querySelector('.nyc-cat').setAttribute('aria-expanded', 'true');
                 nycExpand(row);
+                if (spot >= 0 && nycIndex.offsetParent) nycRevealSpot(row, spot);
             }
         }
         // Crossing the phone/desktop breakpoint swaps which element animates.
@@ -4291,7 +4331,8 @@
         nycIndex.addEventListener('click', e => {
             const row = e.target.closest('.nyc-row');
             if (!row || e.target.closest('.nyc-more')) return;
-            toggleNycRow(row);
+            const slot = e.target.closest('.nyc-slot');
+            toggleNycRow(row, slot ? [...row.querySelectorAll('.nyc-slot')].indexOf(slot) : -1);
         });
         // Newcomers see the top category open so the layout explains itself.
         toggleNycRow(nycIndex.querySelector('.nyc-row'));
