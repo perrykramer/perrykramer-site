@@ -52,7 +52,7 @@
         }
 
         nav {
-            padding: 2rem 0.5rem;
+            padding: 2rem 2rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -186,7 +186,7 @@
         .hero {
             max-width: 1400px;
             margin: 0 auto;
-            padding: 4rem 0.5rem 6rem;
+            padding: 2.25rem 2rem 6rem;
             position: relative;
             overflow: visible !important;
         }
@@ -2139,6 +2139,81 @@
             .cine-caption { left: 1.1rem; bottom: 1.2rem; font-size: 0.72rem; letter-spacing: 0.12em; max-width: calc(100% - 10rem); }
             .cine .cine-roll { right: 1rem; bottom: 0.9rem; font-size: 0.78rem; }
         }
+
+        /* ===== Hero text layout (defaults match the live site) ===== */
+        .hero-group-now { margin-bottom: 1.5rem; }
+        .hero-item { margin-bottom: 0.75rem; }
+        .hero-item:last-child { margin-bottom: 0; }
+
+        /* Laptop/tablet widths: keep the photo from running over the text */
+        @media (min-width: 769px) and (max-width: 1200px) {
+            .hero-text { max-width: 46vw; }
+            .hero h1 { white-space: normal; }
+            .hero-image { width: min(960px, 60vw); right: -6vw; }
+        }
+
+        /* Spaced bullet list under each header */
+        :root .hero h1 { margin-bottom: 2.25rem; }
+        :root .hero-group-now { margin-bottom: 2.25rem; }
+        :root .hero-section-label { display: flex; align-items: center; gap: 0.75rem; color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 0.9rem; }
+        :root .hero-section-label::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
+        :root .hero-border-left { border-left: none; padding-left: 1.5rem; }
+        :root .hero-item { position: relative; padding-left: 1.25rem; margin-bottom: 1.1rem; }
+        :root .hero-item::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; background: var(--text-primary); }
+        :root .hero-group-past .hero-item::before { background: transparent; border: 1.5px solid var(--text-tertiary); width: 5px; height: 5px; }
+        :root .hero-group-past .hero-text-primary { color: var(--text-secondary); }
+        :root .hero-link { margin-top: 0.3rem; font-size: 0.9rem; font-weight: 500; color: var(--text-primary); transition: none; }
+        :root .hero-link span { text-decoration: none; border-bottom: 1px solid var(--border-color); }
+        :root .hero-link:hover span { border-bottom-color: var(--text-primary); }
+
+
+
+        @media (max-width: 768px) {
+            :root .hero h1 { margin-bottom: 0.75rem; }
+        }
+
+        /* Round 2: sentence-case labels, links inside the sentence */
+        .hero-section-label { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: var(--text-secondary); }
+        nav { position: relative; z-index: 20; }
+        .hero h1 { margin-bottom: 1rem; }
+        .hero-inline-link { color: var(--text-primary); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+        .hero-inline-link:hover { text-decoration-thickness: 2.5px; }
+        @media (max-width: 768px) {
+            nav { padding-left: 1.25rem; padding-right: 1.25rem; }
+            .hero { padding-left: 1.25rem !important; padding-right: 1.25rem !important; padding-top: 1rem !important; }
+            .hero-image { width: calc(100% + 2.5rem) !important; margin: 0.5rem -1.25rem 1.5rem !important; }
+        }
+
+        /* Round 4: hero fills the first screen; scroll invitation at the bottom */
+        .hero { min-height: calc(100svh - var(--nav-h, 97px)); display: flex; flex-direction: column; justify-content: flex-start; padding-top: 2.25rem; padding-bottom: 5rem; }
+        .hero h1 { margin-bottom: 0.9rem; }
+        .hero-intro { margin-bottom: 1.75rem; }
+        .hero-group-now { margin-bottom: 1.1rem; }
+        .hero-item { margin-bottom: 0.45rem; }
+        :root .hero h1 { margin-bottom: 1.25rem; }
+        :root .hero-group-now { margin-bottom: 1.4rem; }
+        :root .hero-section-label { margin-bottom: 0.6rem; }
+        :root .hero-item { margin-bottom: 0.5rem; }
+        .hero-scroll { position: absolute; left: 2rem; bottom: 1.5rem; display: flex; flex-direction: row; align-items: center; gap: 0.55rem; font-size: 0.9rem; color: var(--text-secondary); text-decoration: none; white-space: nowrap; z-index: 2; }
+        .hero-scroll:hover { color: var(--text-primary); }
+        .hero-scroll-arrow { margin-top: -4px; width: 9px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+        @media (max-width: 768px) {
+            nav { padding-top: 1rem; padding-bottom: 0.6rem; }
+            .hero { min-height: calc(100svh - var(--nav-h, 120px)); justify-content: flex-start; padding-top: 0.9rem !important; padding-bottom: 1rem; }
+            .hero h1 { font-size: 1.75rem; line-height: 1.2; margin-bottom: 0.6rem !important; }
+            .hero-image { height: 150px !important; aspect-ratio: auto !important; margin-top: 0 !important; margin-bottom: 0.9rem !important; }
+            .hero-intro { font-size: 0.93rem; margin-bottom: 0.9rem; }
+            .hero-text-primary { line-height: 1.32; }
+            .hero-section-label { font-size: 0.86rem !important; margin-bottom: 0.3rem !important; }
+            .hero-group-now { margin-bottom: 0.75rem !important; }
+            .hero-item { margin-bottom: 0.28rem !important; }
+            :root .hero-item { padding-left: 1rem; }
+            :root .hero-item::before { top: 0.55em; }
+            :root .hero-border-left { padding-left: 0.6rem; }
+            .hero .cta-link { order: 4; margin-top: auto; padding: 0.55rem 1.1rem; font-size: 0.9rem; }
+            .hero-scroll { left: auto; right: 1.25rem; bottom: 1rem; transform: none; flex-direction: row; gap: 0.5rem; height: 2.3rem; font-size: 0.85rem; }
+            .hero-scroll-arrow { margin-top: -4px; }
+        }
     </style>
 </head>
 <body>
@@ -2167,38 +2242,36 @@
 
     <section class="hero">
         <div class="hero-text">
-            <h1>Notes on thinking, work, life, and travel</h1>
+            <h1>Hey! I'm Perry</h1>
             <div class="hero-intro">
-                <div style="margin-bottom: 1.5rem;">
+                <div class="hero-group hero-group-now">
                     <p class="hero-section-label">Currently</p>
                     <div class="hero-border-left">
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at Ambrook</p>
+                        <div class="hero-item">
+                            <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at <a href="https://ambrook.com" class="hero-inline-link" target="_blank" rel="noopener noreferrer">Ambrook</a></p>
                         </div>
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Living in NYC, exploring neighborhoods and restaurants</p>
-                            <a href="#nyc-top-3s" class="tab-link hero-link" data-tab="nyc-top-3s">→ <span>NYC top 3's</span></a>
+                        <div class="hero-item">
+                            <p class="hero-text-primary">Living in NYC, exploring neighborhoods and <a href="#nyc-top-3s" class="tab-link hero-inline-link" data-tab="nyc-top-3s">restaurants</a></p>
                         </div>
-                        <div>
-                            <p class="hero-text-primary">Reading about economics and writing about mental models</p>
-                            <a href="#mental-models" class="tab-link hero-link" data-tab="mental-models">→ <span>Mental models I use to think clearly</span></a>
+                        <div class="hero-item">
+                            <p class="hero-text-primary">Writing thoughts in a travel blog called <a href="https://perrykramer.substack.com" class="hero-inline-link" target="_blank" rel="noopener noreferrer">Where's Perry</a></p>
                         </div>
                     </div>
                 </div>
-                <div>
-                    <p class="hero-section-label">Previously</p>
+                <div class="hero-group hero-group-excited">
+                    <p class="hero-section-label">Excited about</p>
                     <div class="hero-border-left">
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Studied math and entrepreneurship, played lacrosse at W&L</p>
-                            <a href="https://perrykramer.substack.com/p/the-house-on-the-hill?r=1ov2km&utm_campaign=post&utm_medium=web" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>... and met Aleks and Alex while trespassing on their property</span></a>
+                        <div class="hero-item">
+                            <p class="hero-text-primary">Saving people time and money</p>
                         </div>
-                        <div style="margin-bottom: 0.75rem;">
-                            <p class="hero-text-primary">Visited 12 countries in 12 weeks with everything in a backpack</p>
-                            <a href="https://open.substack.com/pub/perrykramer/p/lessons-from-a-backpack?utm_campaign=post-expanded-share&utm_medium=post%20viewer" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Check out my travel blog, Where's Perry</span></a>
+                        <div class="hero-item">
+                            <p class="hero-text-primary">"Collecting the dots" through novel experiences, then reflecting and <a href="#mental-models" class="tab-link hero-inline-link" data-tab="mental-models">connecting them</a> for myself and others</p>
                         </div>
-                        <div>
-                            <p class="hero-text-primary">Helped students with coursework and consulting recruiting</p>
-                            <a href="case-academy/" class="hero-link" target="_blank" rel="noopener noreferrer">→ <span>Sign up now for my free consulting recruiting newsletter!</span></a>
+                        <div class="hero-item">
+                            <p class="hero-text-primary">Spending quality time with friends and family</p>
+                        </div>
+                        <div class="hero-item">
+                            <p class="hero-text-primary">Learning about different languages, cultures, and cuisines</p>
                         </div>
                     </div>
                 </div>
@@ -2218,6 +2291,7 @@
                 </span>
             </div>
         </div>
+        <a href="#" class="hero-scroll">scroll for pics and thoughts<span class="hero-scroll-arrow" aria-hidden="true"></span></a>
     </section>
 
     <!--
@@ -4327,6 +4401,11 @@
                 if (!box.contains(e.target)) setOpen(false);
             });
         });
+
+        // Hero fills the first screen: measure the nav; scroll invitation jumps to the tabs
+        const setNavH = () => document.documentElement.style.setProperty('--nav-h', document.querySelector('nav').offsetHeight + 'px');
+        setNavH(); window.addEventListener('resize', setNavH);
+        document.querySelector('.hero-scroll')?.addEventListener('click', e => { e.preventDefault(); document.querySelector('.tabbed-section')?.scrollIntoView({ behavior: 'smooth' }); });
 
         document.querySelectorAll('a.hero-link[href="#"]').forEach(link => {
             link.addEventListener('click', (e) => {
