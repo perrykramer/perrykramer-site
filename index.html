@@ -4627,10 +4627,15 @@
                 if (typeof DeviceMotionEvent !== 'undefined') listen();
                 // iOS remembers an "Allow" only for a while (it's forgotten when Safari restarts, and a
                 // new page load can need the request again), and it only sends motion to a page that
-                // has asked during a touch. So once someone has allowed it, re-ask on their first touch
-                // anywhere on the page. When the answer is still "Allow" iOS shows nothing.
+                // has asked during a touch. So once someone has allowed it, re-ask the next time they tap
+                // the die or its card (never on other taps, like the nav: if iOS has forgotten, that
+                // would pop its prompt up out of nowhere). When the answer is still "Allow" iOS shows nothing.
                 if (needsAsk && saved() === 'granted') {
-                    const reask = () => { document.removeEventListener('click', reask, true); ask(); };
+                    const reask = (e) => {
+                        if (!e.target.closest || !e.target.closest('#diceBtn, #dice-modal')) return;
+                        document.removeEventListener('click', reask, true);
+                        ask();
+                    };
                     document.addEventListener('click', reask, true);
                 }
 
