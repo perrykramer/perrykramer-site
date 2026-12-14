@@ -2224,6 +2224,37 @@
             .hero { padding-left: 1.25rem !important; padding-right: 1.25rem !important; padding-top: 1rem !important; }
             .hero-image { width: calc(100% + 2.5rem) !important; margin: 0.5rem -1.25rem 1.5rem !important; }
         }
+
+        /* Round 4: hero fills the first screen; scroll invitation at the bottom */
+        .hero { min-height: calc(100svh - var(--nav-h, 97px)); display: flex; flex-direction: column; justify-content: flex-start; padding-top: 2.25rem; padding-bottom: 5rem; }
+        .hero h1 { margin-bottom: 0.9rem; }
+        .hero-intro { margin-bottom: 1.75rem; }
+        .hero-group-now { margin-bottom: 1.1rem; }
+        .hero-item { margin-bottom: 0.45rem; }
+        [data-h="a"] .hero h1 { margin-bottom: 1.25rem; }
+        [data-h="a"] .hero-group-now { margin-bottom: 1.4rem; }
+        [data-h="a"] .hero-section-label { margin-bottom: 0.6rem; }
+        [data-h="a"] .hero-item { margin-bottom: 0.5rem; }
+        .hero-scroll { position: absolute; left: 2rem; bottom: 1.5rem; display: flex; flex-direction: row; align-items: center; gap: 0.55rem; font-size: 0.9rem; color: var(--text-secondary); text-decoration: none; white-space: nowrap; z-index: 2; }
+        .hero-scroll:hover { color: var(--text-primary); }
+        .hero-scroll-arrow { margin-top: -4px; width: 9px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+        @media (max-width: 768px) {
+            nav { padding-top: 1rem; padding-bottom: 0.6rem; }
+            .hero { min-height: calc(100svh - var(--nav-h, 120px)); justify-content: flex-start; padding-top: 0.9rem !important; padding-bottom: 1rem; }
+            .hero h1 { font-size: 1.75rem; line-height: 1.2; margin-bottom: 0.6rem !important; }
+            .hero-image { height: 150px !important; aspect-ratio: auto !important; margin-top: 0 !important; margin-bottom: 0.9rem !important; }
+            .hero-intro { font-size: 0.93rem; margin-bottom: 0.9rem; }
+            .hero-text-primary { line-height: 1.32; }
+            .hero-section-label { font-size: 0.86rem !important; margin-bottom: 0.3rem !important; }
+            .hero-group-now { margin-bottom: 0.75rem !important; }
+            .hero-item { margin-bottom: 0.28rem !important; }
+            [data-h="a"] .hero-item { padding-left: 1rem; }
+            [data-h="a"] .hero-item::before { top: 0.55em; }
+            [data-h="a"] .hero-border-left { padding-left: 0.6rem; }
+            .hero .cta-link { order: 4; margin-top: auto; padding: 0.55rem 1.1rem; font-size: 0.9rem; }
+            .hero-scroll { left: auto; right: 1.25rem; bottom: 1rem; transform: none; flex-direction: row; gap: 0.5rem; height: 2.3rem; font-size: 0.85rem; }
+            .hero-scroll-arrow { margin-top: -4px; }
+        }
     </style>
     <script>
         // Hero text mockups: ?h=a|b|c picks a layout (preview only)
@@ -2265,7 +2296,7 @@
                     <p class="hero-section-label">Currently</p>
                     <div class="hero-border-left">
                         <div class="hero-item">
-                            <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at Ambrook</p>
+                            <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at <a href="https://ambrook.com" class="hero-inline-link" target="_blank" rel="noopener noreferrer">Ambrook</a></p>
                         </div>
                         <div class="hero-item">
                             <p class="hero-text-primary">Living in NYC, exploring neighborhoods and <a href="#nyc-top-3s" class="tab-link hero-inline-link" data-tab="nyc-top-3s">restaurants</a></p>
@@ -2308,6 +2339,7 @@
                 </span>
             </div>
         </div>
+        <a href="#" class="hero-scroll">scroll for pics and thoughts<span class="hero-scroll-arrow" aria-hidden="true"></span></a>
     </section>
 
     <!--
@@ -4417,6 +4449,11 @@
                 if (!box.contains(e.target)) setOpen(false);
             });
         });
+
+        // Hero fills the first screen: measure the nav; scroll invitation jumps to the tabs
+        const setNavH = () => document.documentElement.style.setProperty('--nav-h', document.querySelector('nav').offsetHeight + 'px');
+        setNavH(); window.addEventListener('resize', setNavH);
+        document.querySelector('.hero-scroll')?.addEventListener('click', e => { e.preventDefault(); document.querySelector('.tabbed-section')?.scrollIntoView({ behavior: 'smooth' }); });
 
         // Hero plus buttons (option C): open the item's link as a small popup
         document.querySelectorAll('.hero-plus').forEach(btn => {
