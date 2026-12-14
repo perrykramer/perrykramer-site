@@ -52,7 +52,7 @@
         }
 
         nav {
-            padding: 2rem 0.5rem;
+            padding: 2rem 2rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -186,7 +186,7 @@
         .hero {
             max-width: 1400px;
             margin: 0 auto;
-            padding: 4rem 0.5rem 6rem;
+            padding: 2.25rem 2rem 6rem;
             position: relative;
             overflow: visible !important;
         }
@@ -2156,7 +2156,7 @@
         /* ---------- Option A: spaced list, quiet text links ---------- */
         [data-h="a"] .hero h1 { margin-bottom: 2.25rem; }
         [data-h="a"] .hero-group-now { margin-bottom: 2.25rem; }
-        [data-h="a"] .hero-section-label { display: flex; align-items: center; gap: 0.75rem; color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 1rem; }
+        [data-h="a"] .hero-section-label { display: flex; align-items: center; gap: 0.75rem; color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 0.9rem; }
         [data-h="a"] .hero-section-label::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
         [data-h="a"] .hero-border-left { border-left: none; padding-left: 0; }
         [data-h="a"] .hero-item { position: relative; padding-left: 1.25rem; margin-bottom: 1.1rem; }
@@ -2173,7 +2173,7 @@
         [data-h="b"] .hero-intro { margin-bottom: 2.5rem; }
         [data-h="b"] .hero-group { display: grid; grid-template-columns: 6.5rem 1fr; column-gap: 1.25rem; margin: 0; padding: 0.4rem 0; border-top: 1px solid var(--border-color); }
         [data-h="b"] .hero-group-past { border-bottom: 1px solid var(--border-color); }
-        [data-h="b"] .hero-section-label { font-size: 0.72rem; padding-top: 0.95rem; margin: 0; color: var(--text-secondary); }
+        [data-h="b"] .hero-section-label { font-size: 0.95rem; padding-top: 0.75rem; margin: 0; color: var(--text-secondary); }
         [data-h="b"] .hero-border-left { border-left: none; padding-left: 0; }
         [data-h="b"] .hero-item { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; padding: 0.7rem 0; }
         [data-h="b"] .hero-item + .hero-item { border-top: 1px dashed var(--border-color); }
@@ -2212,6 +2212,18 @@
             [data-h="c"] .hero-group-now .hero-text-primary { font-size: 1.08rem; }
             [data-h="c"] .hero-plus { width: 24px; height: 24px; }
         }
+
+        /* Round 2: sentence-case labels, links inside the sentence */
+        .hero-section-label { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: var(--text-secondary); }
+        nav { position: relative; z-index: 20; }
+        .hero h1 { margin-bottom: 1rem; }
+        .hero-inline-link { color: var(--text-primary); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+        .hero-inline-link:hover { text-decoration-thickness: 2.5px; }
+        @media (max-width: 768px) {
+            nav { padding-left: 1.25rem; padding-right: 1.25rem; }
+            .hero { padding-left: 1.25rem !important; padding-right: 1.25rem !important; padding-top: 1rem !important; }
+            .hero-image { width: calc(100% + 2.5rem) !important; margin: 0.5rem -1.25rem 1.5rem !important; }
+        }
     </style>
     <script>
         // Hero text mockups: ?h=a|b|c picks a layout (preview only)
@@ -2247,7 +2259,7 @@
 
     <section class="hero">
         <div class="hero-text">
-            <h1>Notes on thinking, work, life, and travel</h1>
+            <h1>Hey! I'm Perry</h1>
             <div class="hero-intro">
                 <div class="hero-group hero-group-now">
                     <p class="hero-section-label">Currently</p>
@@ -2256,14 +2268,10 @@
                             <p class="hero-text-primary">Helping family-run businesses in America become more profitable and resilient at Ambrook</p>
                         </div>
                         <div class="hero-item">
-                            <p class="hero-text-primary">Living in NYC, exploring neighborhoods and restaurants</p>
-                            <button type="button" class="hero-plus" aria-label="More" aria-expanded="false">+</button>
-                            <a href="#nyc-top-3s" class="tab-link hero-link" data-tab="nyc-top-3s">→ <span>NYC top 3's</span></a>
+                            <p class="hero-text-primary">Living in NYC, exploring neighborhoods and <a href="#nyc-top-3s" class="tab-link hero-inline-link" data-tab="nyc-top-3s">restaurants</a></p>
                         </div>
                         <div class="hero-item">
-                            <p class="hero-text-primary">Reading about economics and writing about mental models</p>
-                            <button type="button" class="hero-plus" aria-label="More" aria-expanded="false">+</button>
-                            <a href="#mental-models" class="tab-link hero-link" data-tab="mental-models">→ <span>Mental models I use to think clearly</span></a>
+                            <p class="hero-text-primary">Reading about economics and writing about <a href="#mental-models" class="tab-link hero-inline-link" data-tab="mental-models">mental models</a></p>
                         </div>
                     </div>
                 </div>
