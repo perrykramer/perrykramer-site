@@ -1723,6 +1723,10 @@
             box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
         }
         .dice-visual .work-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .dice-visual .work-art.is-video { cursor: pointer; }
+        .dice-visual .work-art iframe { width: 100%; height: 100%; border: 0; display: block; outline: none; }
+        .dice-visual .work-art.is-video,
+        .dice-visual .work-art.is-video * { -webkit-tap-highlight-color: transparent; }
         .dice-visual .nyc-art {
             width: 100%;
             max-width: 380px;
@@ -4059,7 +4063,7 @@
                 const meta = item.date ? `${label} · ${esc(item.date)}` : label;
                 const title = item.title || (isVideo ? 'Watch on YouTube' : '');
                 return `
-                    <a class="work-card" href="${esc(url)}"${target}>
+                    <a class="work-card" href="${esc(url)}"${target}${isVideo ? ` data-yt="${esc(item.youtubeId)}"` : ''}>
                         <div class="work-cover">${cover}${play}</div>
                         <div class="work-meta">${meta}</div>
                         <div class="work-title"${isVideo && !item.title ? ` data-yt="${esc(item.youtubeId)}"` : ''}>${esc(title)}</div>
@@ -4467,13 +4471,16 @@
                     diceTitle.textContent = item.querySelector('.work-title').textContent;
                     const sub = item.querySelector('.work-subtitle');
                     diceSub.textContent = sub ? sub.textContent : '';
-                    const isVideo = /youtube\.com/.test(item.href);
-                    diceLink.href = item.href;
-                    const isSubstack = /substack\.com/.test(item.href);
-                    diceLink.textContent = isVideo ? 'Watch on YouTube ↗︎'
-                        : isSubstack ? 'Read on Substack ↗︎'
-                        : diceTitle.textContent + ' ↗︎';
-                    diceLink.hidden = false;
+                    if (item.dataset.yt) {
+                        // Videos play right here on the card: tap the cover to start it
+                        wrap.classList.add('is-video');
+                        wrap.dataset.yt = item.dataset.yt;
+                    } else {
+                        diceLink.href = item.href;
+                        const isSubstack = /substack\.com/.test(item.href);
+                        diceLink.textContent = isSubstack ? 'Read on Substack ↗︎' : diceTitle.textContent + ' ↗︎';
+                        diceLink.hidden = false;
+                    }
                 } else if (tabId === 'nyc-top-3s') {
                     // A random spot: photo, name and neighbourhood, then its description, Get and Go
                     const row = item.closest('.nyc-row');
@@ -4524,8 +4531,26 @@
             // Tapping one item opens the same card on that item. The button says "Roll dice"
             // until you roll, then "Roll dice again".
 
+            // Swap a video's cover on the card for YouTube's player, already playing where the
+            // browser allows it (phones may still want a tap on the player's own button)
+            function playVideo() {
+                const art = diceVisual.querySelector('.work-art.is-video');
+                if (!art || art.querySelector('iframe')) return;
+                const frame = document.createElement('iframe');
+                frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(art.dataset.yt)}?autoplay=1&playsinline=1&rel=0`;
+                frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+                frame.allowFullscreen = true;
+                frame.title = diceTitle.textContent;
+                art.innerHTML = '';
+                art.appendChild(frame);
+            }
+            diceVisual.addEventListener('click', (e) => {
+                if (e.target.closest('.work-art.is-video')) playVideo();
+            });
+
             function openItem(tabId, item) {
                 render(tabId, item);
+                if (item.dataset && item.dataset.yt) playVideo();
                 diceAgainLabel.textContent = 'Roll dice';
                 animateCard('deal');
                 openCard(diceAgain);
@@ -4561,6 +4586,13 @@
                 g.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
                 g.classList.remove('deal');
                 g.setAttribute('aria-hidden', 'true');
+                // A copy of a playing video would start a second player: show its still instead
+                g.querySelectorAll('.work-art.is-video iframe').forEach(f => {
+                    const still = document.createElement('img');
+                    still.src = `https://i.ytimg.com/vi/${f.parentElement.dataset.yt}/hqdefault.jpg`;
+                    still.alt = '';
+                    f.replaceWith(still);
+                });
                 g.style.position = 'fixed';
                 g.style.left = r.left + 'px';
                 g.style.top = r.top + 'px';
@@ -4625,6 +4657,8 @@
                 finishSlide();
                 diceModal.classList.remove('active');
                 document.body.style.overflow = '';
+                // Stop any video that was playing on the card
+                diceVisual.querySelectorAll('iframe').forEach(f => f.remove());
                 if (!touchOnly.matches) diceBtn.focus({ preventScroll: true });
             }
 
@@ -5111,12 +5145,19 @@
             diceAgain.addEventListener('click', () => roll(diceAgain));
 
             // Tap a book, mental model or photo to open it on the card
-            [['bookshelf', '.grid-item'], ['mental-models', '.grid-item'], ['adventures', '.photo-item']].forEach(([tabId, sel]) => {
+            [['bookshelf', '.grid-item'], ['mental-models', '.grid-item'], ['adventures', '.photo-item'], ['writing-and-projects', '.work-card[data-yt]']].forEach(([tabId, sel]) => {
                 const tab = document.getElementById(tabId);
                 if (!tab) return;
                 tab.addEventListener('click', (e) => {
                     const item = e.target.closest(sel);
-                    if (item && tab.contains(item)) openItem(tabId, item);
+                    if (!item || !tab.contains(item)) return;
+                    // Videos open on the card and play there instead of leaving for YouTube
+                    // (a ctrl/cmd-click or middle-click still opens YouTube in a new tab)
+                    if (item.matches('.work-card')) {
+                        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+                        e.preventDefault();
+                    }
+                    openItem(tabId, item);
                 });
             });
 
