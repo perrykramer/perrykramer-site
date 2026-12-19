@@ -2329,14 +2329,11 @@
             .hero h1 { text-align: center; }
         }
 
-        /* Sunset / sunrise: while the theme switches, the page background steps through
-           sky colours (set from JS on --bg-primary), so skip the usual 0.3s background fade. */
-        html.sky-sweeping body,
-        html.sky-sweeping nav,
-        html.sky-sweeping footer,
-        html.sky-sweeping .tabs,
-        html.sky-sweeping .theme-toggle {
-            transition-property: color, border-color, stroke !important;
+        /* Sunset / sunrise: while the theme switches, the page background and text step through
+           sky colours every frame (set from JS), so skip the usual 0.3s colour fades. The hero
+           pictures keep theirs, to cross-fade day and night. */
+        html.sky-sweeping *:not(.hero-img-light):not(.hero-img-dark) {
+            transition-duration: 0s !important;
         }
         /* The sky itself: a fixed layer under the page while --bg-primary is transparent. */
         .sky-layer {
@@ -4756,6 +4753,12 @@
                 `linear-gradient(to bottom, ${skyColour(SKY_TOP, e + 0.1 * k)} 0%, ${skyColour(SKY_TOP, e)} 22%, ` +
                     `${skyColour(SKY_MID, e)} 48%, ${skyColour(SKY_LOW, e - 0.05 * k)} 78%, ${skyColour(SKY_LOW, e - 0.15 * k)} 100%)`
             ].join(', ');
+            // Text runs the opposite way, from black through dusky violets to white, so it
+            // stays a cool contrast against the warm middle of the sky.
+            const ink = 1 - e;
+            html.style.setProperty('--text-primary', skyColour(SKY_TOP, ink));
+            html.style.setProperty('--text-secondary', skyColour(SKY_TOP, ink, 0.72));
+            html.style.setProperty('--text-tertiary', skyColour(SKY_TOP, ink, 0.5));
             haze.style.opacity = (0.5 * k).toFixed(3);
             haze.style.transform = `translateX(${(-drift * 0.4).toFixed(2)}%)`;
         }
@@ -4786,7 +4789,8 @@
             const end = () => {
                 cancelAnimationFrame(frame);
                 if (!swapped) applyTheme(newTheme);
-                html.style.removeProperty('--bg-primary');
+                ['--bg-primary', '--text-primary', '--text-secondary', '--text-tertiary']
+                    .forEach(v => html.style.removeProperty(v));
                 html.classList.remove('sky-sweeping');
                 layer.remove();
                 skySweep = null;
