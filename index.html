@@ -4759,6 +4759,9 @@
             html.style.setProperty('--text-primary', skyColour(SKY_TOP, ink));
             html.style.setProperty('--text-secondary', skyColour(SKY_TOP, ink, 0.61));
             html.style.setProperty('--text-tertiary', skyColour(SKY_TOP, ink, 0.41));
+            // The page's own background follows the top of the sky too. iPhone Safari tints its
+            // status bar and toolbars from it, so they change with the sky instead of jumping at the end.
+            html.style.backgroundColor = skyColour(SKY_TOP, e);
             haze.style.opacity = (0.5 * k).toFixed(3);
             haze.style.transform = `translateX(${(-drift * 0.4).toFixed(2)}%)`;
         }
@@ -4866,8 +4869,10 @@
         }
 
         let skySweep = null;
+        let skyTidy = null;
         function sweepSky(newTheme) {
             if (skySweep) skySweep.finishNow();
+            if (skyTidy) skyTidy();
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 applyTheme(newTheme);
                 return;
@@ -4899,10 +4904,21 @@
                 ['--bg-primary', '--text-primary', '--text-secondary', '--text-tertiary']
                     .forEach(v => html.style.removeProperty(v));
                 if (photos) photos.end();
-                getComputedStyle(document.body).backgroundColor;
-                layer.remove();
-                html.classList.remove('sky-sweeping');
                 skySweep = null;
+                // Keep transitions off (and the sky layer, now hidden under solid colours) for two
+                // more frames, so every browser has drawn the final colours before fades come back.
+                // Safari can otherwise still start a fade from the sweep colours.
+                let tidied = false;
+                const tidy = () => {
+                    if (tidied) return;
+                    tidied = true;
+                    layer.remove();
+                    html.classList.remove('sky-sweeping');
+                    html.style.removeProperty('background-color');
+                    if (skyTidy === tidy) skyTidy = null;
+                };
+                skyTidy = tidy;
+                requestAnimationFrame(() => requestAnimationFrame(tidy));
             };
             const step = now => {
                 const p = Math.min((now - start) / duration, 1);
