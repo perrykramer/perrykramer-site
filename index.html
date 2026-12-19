@@ -5466,7 +5466,6 @@
                 const MOTION_KEY = 'diceMotion', HARD = 12, PEAKS = 3, WINDOW = 900, COOLDOWN = 1200;
                 const needsAsk = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
                 let listening = false, asking = false, gotEvent = false, peaks = [], lastRoll = 0, lastPeak = 0;
-                const saved = () => { try { return localStorage.getItem(MOTION_KEY); } catch (err) { return null; } };
                 const save = (v) => { try { localStorage.setItem(MOTION_KEY, v); } catch (err) { /* private mode */ } };
                 function onMotion(e) {
                     // Some browsers send motion events with empty readings when access isn't allowed yet
@@ -5519,18 +5518,10 @@
                 // Listen from the start: Android sends motion without asking; iOS sends none until allowed
                 if (typeof DeviceMotionEvent !== 'undefined') listen();
                 // iOS remembers an "Allow" only for a while (it's forgotten when Safari restarts, and a
-                // new page load can need the request again), and it only sends motion to a page that
-                // has asked during a touch. So once someone has allowed it, re-ask the next time they tap
-                // the die or its card (never on other taps, like the nav: if iOS has forgotten, that
-                // would pop its prompt up out of nowhere). When the answer is still "Allow" iOS shows nothing.
-                if (needsAsk && saved() === 'granted') {
-                    const reask = (e) => {
-                        if (!e.target.closest || !e.target.closest('#diceBtn, #dice-modal')) return;
-                        document.removeEventListener('click', reask, true);
-                        ask();
-                    };
-                    document.addEventListener('click', reask, true);
-                }
+                // new page load can need the request again). We never re-ask from a plain tap (the die,
+                // the dice card's Roll dice button, the nav...): only after someone shakes the die with
+                // their finger, via the "tap me to shake!" bubble below. If iOS still remembers "Allow",
+                // tapping the bubble shows no prompt and motion just starts.
 
                 // iOS only shows its prompt for a real tap (a click), not for letting go of a drag.
                 // So after the die has been shaken, and while the phone isn't sending motion, a little
