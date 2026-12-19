@@ -2338,6 +2338,21 @@
         html.sky-sweeping .theme-toggle {
             transition-property: color, border-color, stroke !important;
         }
+        /* The sky itself: a fixed layer under the page while --bg-primary is transparent. */
+        .sky-layer {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .sky-layer .sky-haze {
+            position: absolute;
+            inset: -10%;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='500' preserveAspectRatio='none'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.012' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.93 0 0 0 0 0.85 1.6 0 0 0 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 100% 100%;
+            filter: blur(6px);
+            will-change: opacity, transform;
+        }
         /* The hero watercolours have white (day) and black (night) paper baked in; blend them
            so the paper takes on the sky colour instead of showing as a box. */
         @media (min-width: 769px) {
@@ -4707,18 +4722,44 @@
             localStorage.setItem('theme', newTheme);
         }
 
-        // Sunset into night mode, sunrise back to day mode: the page background runs through
-        // sky colours (white, soft yellow, orange, deep red, black) and the theme swaps halfway.
+        // Sunset into night mode, sunrise back to day mode: the page background becomes a sky.
+        // Three colour tracks, as in a real sunset: the top of the sky goes pale blue,
+        // periwinkle, lavender, violet, then the deep indigo of the blue hour; a cotton-candy
+        // band of peach, pink and orchid sits in the middle; the horizon goes gold, orange,
+        // coral, rose, magenta and plum. Each ends in the night page colour. The theme swaps halfway.
         // A click during a sweep finishes it at once, then starts the next one.
-        const SKY = ['#ffffff', '#fff3c4', '#ffd27a', '#ff9a4d', '#e8573a', '#a8243a', '#4a1230', '#0a0a0a']
-            .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-        function skyColour(t) {
-            const x = Math.min(Math.max(t, 0), 1) * (SKY.length - 1);
-            const i = Math.min(Math.floor(x), SKY.length - 2);
+        const hexes = list => list.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+        const SKY_TOP = hexes(['#ffffff', '#eaf3fb', '#bcd7f0', '#9db7e6', '#8f8fd6', '#6a5bb5', '#3d2f7a', '#1f1a4a', '#0f0d22', '#0a0a0a']);
+        const SKY_MID = hexes(['#ffffff', '#fff2e0', '#ffd6c2', '#ffb3c7', '#f08fb8', '#c77dc9', '#8a5bb0', '#4a3278', '#1d163a', '#0a0a0a']);
+        const SKY_LOW = hexes(['#ffffff', '#fff3c4', '#ffd27a', '#ffa552', '#ff7a5c', '#f0577a', '#b8407e', '#6a2a6e', '#2a1638', '#0a0a0a']);
+        function skyColour(track, t, alpha = 1) {
+            const x = Math.min(Math.max(t, 0), 1) * (track.length - 1);
+            const i = Math.min(Math.floor(x), track.length - 2);
             const f = x - i;
-            const c = SKY[i].map((v, k) => Math.round(v + (SKY[i + 1][k] - v) * f));
-            return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+            const c = track[i].map((v, k) => Math.round(v + (track[i + 1][k] - v) * f));
+            return `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha.toFixed(3)})`;
         }
+
+        // One frame of sky. e runs 0 (day) to 1 (night). Soft washes of colour drift across
+        // a vertical gradient, with wispy haze on top, like a watercolour sky.
+        function paintSky(layer, haze, e) {
+            const k = 4 * e * (1 - e);
+            const wash = (track, x, y, w, h, d, a) =>
+                `radial-gradient(${w}% ${h}% at ${x}% ${y}%, ${skyColour(track, e + d * k, a * k)} 0%, transparent 100%)`;
+            const drift = e * 12;
+            layer.style.background = [
+                wash(SKY_MID, 20 + drift, 30, 50, 18, 0.05, 0.75),
+                wash(SKY_MID, 72 - drift, 46, 46, 16, -0.08, 0.7),
+                wash(SKY_TOP, 60 + drift * 0.5, 12, 60, 20, 0.08, 0.6),
+                wash(SKY_LOW, 30 + drift, 74, 60, 26, -0.1, 0.65),
+                wash(SKY_LOW, 50, 110, 95, 40, -0.2, 0.9),
+                `linear-gradient(to bottom, ${skyColour(SKY_TOP, e + 0.1 * k)} 0%, ${skyColour(SKY_TOP, e)} 22%, ` +
+                    `${skyColour(SKY_MID, e)} 48%, ${skyColour(SKY_LOW, e - 0.05 * k)} 78%, ${skyColour(SKY_LOW, e - 0.15 * k)} 100%)`
+            ].join(', ');
+            haze.style.opacity = (0.5 * k).toFixed(3);
+            haze.style.transform = `translateX(${(-drift * 0.4).toFixed(2)}%)`;
+        }
+
         let skySweep = null;
         function sweepSky(newTheme) {
             if (skySweep) skySweep.finishNow();
@@ -4727,23 +4768,33 @@
                 return;
             }
             const sunset = newTheme === 'dark';
-            const duration = 1800;
-            const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+            const duration = 2200;
+            const ease = t => (1 - Math.cos(Math.PI * t)) / 2;
             const start = performance.now();
             let swapped = false;
             let frame = 0;
+            const layer = document.createElement('div');
+            layer.className = 'sky-layer';
+            layer.setAttribute('aria-hidden', 'true');
+            const haze = document.createElement('div');
+            haze.className = 'sky-haze';
+            layer.appendChild(haze);
+            paintSky(layer, haze, sunset ? 0 : 1);
+            document.body.prepend(layer);
             html.classList.add('sky-sweeping');
+            html.style.setProperty('--bg-primary', 'transparent');
             const end = () => {
                 cancelAnimationFrame(frame);
                 if (!swapped) applyTheme(newTheme);
                 html.style.removeProperty('--bg-primary');
                 html.classList.remove('sky-sweeping');
+                layer.remove();
                 skySweep = null;
             };
             const step = now => {
                 const p = Math.min((now - start) / duration, 1);
                 const e = ease(p);
-                html.style.setProperty('--bg-primary', skyColour(sunset ? e : 1 - e));
+                paintSky(layer, haze, sunset ? e : 1 - e);
                 // Swap text and the rest of the theme halfway, around the orange-red.
                 if (!swapped && e >= 0.5) {
                     swapped = true;
