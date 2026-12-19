@@ -2328,6 +2328,46 @@
             nav .logo { align-self: flex-start; line-height: 32px; }
             .hero h1 { text-align: center; }
         }
+
+        /* Sunset / sunrise sweep when switching themes. A tall sky gradient slides through the
+           viewport (white, soft yellow, orange, deep red, black) while a sun sinks or rises.
+           The theme swaps underneath while the sky is black (or white), then the sky fades away. */
+        .sky-transition {
+            position: fixed;
+            inset: 0;
+            z-index: 5000;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .sky-gradient {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 600vh;
+            background: linear-gradient(to bottom,
+                #ffffff 0%,
+                #ffffff 8%,
+                #fff3c4 22%,
+                #ffd27a 36%,
+                #ff9a4d 50%,
+                #e8573a 62%,
+                #a8243a 74%,
+                #4a1230 86%,
+                #0a0a0a 95%,
+                #0a0a0a 100%);
+            will-change: transform;
+        }
+        .sky-sun {
+            position: absolute;
+            left: 50%;
+            width: 38vmin;
+            height: 38vmin;
+            margin-left: -19vmin;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 246, 214, 0.95) 0%, rgba(255, 214, 140, 0.75) 35%, rgba(255, 170, 90, 0.25) 60%, rgba(255, 150, 80, 0) 72%);
+            will-change: transform, opacity;
+        }
     </style>
 </head>
 <body>
@@ -4682,15 +4722,86 @@
             html.setAttribute('data-theme', 'dark');
         }
 
-        themeToggle.addEventListener('click', () => {
-            const currentTheme = html.getAttribute('data-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-            html.setAttribute('data-theme', newTheme === 'dark' ? 'dark' : '');
-            if (newTheme === 'light') {
+        function applyTheme(newTheme) {
+            if (newTheme === 'dark') {
+                html.setAttribute('data-theme', 'dark');
+            } else {
                 html.removeAttribute('data-theme');
             }
             localStorage.setItem('theme', newTheme);
+        }
+
+        // Sunset into night mode, sunrise back to day mode: a full-screen sky sweep.
+        // A click during a sweep finishes it at once, then starts the next one.
+        let skySweep = null;
+        function sweepSky(newTheme) {
+            if (skySweep) skySweep.finishNow();
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduceMotion || !document.body.animate) {
+                applyTheme(newTheme);
+                return;
+            }
+            const sunset = newTheme === 'dark';
+            const overlay = document.createElement('div');
+            overlay.className = 'sky-transition';
+            overlay.setAttribute('aria-hidden', 'true');
+            const sky = document.createElement('div');
+            sky.className = 'sky-gradient';
+            const sun = document.createElement('div');
+            sun.className = 'sky-sun';
+            overlay.append(sky, sun);
+            document.body.appendChild(overlay);
+
+            // The sky shows its white top at day and its black bottom at night.
+            const day = 'translateY(0)';
+            const night = 'translateY(-500vh)';
+            const sweepMs = 1600;
+            const easing = 'cubic-bezier(0.45, 0, 0.35, 1)';
+            // Fade in over the matching page colour, so the start is seamless.
+            const fadeIn = overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'forwards' });
+            const skyAnim = sky.animate(
+                [{ transform: sunset ? day : night }, { transform: sunset ? night : day }],
+                { duration: sweepMs, delay: 120, easing, fill: 'both' });
+            // Sun: high in the sky at day, below the horizon at night.
+            const sunHigh = { transform: 'translateY(22vh) scale(1)', opacity: 0.9 };
+            const sunLow = { transform: 'translateY(110vh) scale(1.25)', opacity: 0 };
+            const sunAppears = { transform: 'translateY(22vh) scale(1)', opacity: 0 };
+            const sunAnim = sun.animate(sunset ? [sunAppears, { ...sunHigh, offset: 0.15 }, sunLow] : [sunLow, sunHigh],
+                { duration: sweepMs * 0.85, delay: sunset ? 0 : 120 + sweepMs * 0.15, easing, fill: 'both' });
+
+            let swapped = false;
+            let done = false;
+            const cleanUp = () => {
+                if (done) return;
+                done = true;
+                overlay.remove();
+                skySweep = null;
+            };
+            const swap = () => {
+                if (swapped) return;
+                swapped = true;
+                applyTheme(newTheme);
+            };
+            skySweep = {
+                finishNow() {
+                    [fadeIn, skyAnim, sunAnim].forEach(a => a.cancel());
+                    swap();
+                    cleanUp();
+                }
+            };
+            skyAnim.finished.then(() => {
+                if (done) return;
+                swap();
+                const fadeOut = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out', fill: 'forwards' });
+                skySweep.finishNow = () => { fadeOut.cancel(); cleanUp(); };
+                fadeOut.finished.then(cleanUp, cleanUp);
+            }, () => {});
+        }
+
+        themeToggle.addEventListener('click', () => {
+            if (skySweep) skySweep.finishNow();
+            const currentTheme = html.getAttribute('data-theme');
+            sweepSky(currentTheme === 'dark' ? 'light' : 'dark');
         });
 
         // Image info overlay is now a link — no JS needed
