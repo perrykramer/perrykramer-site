@@ -2332,7 +2332,7 @@
         /* Sunset / sunrise: while the theme switches, the page background and text step through
            sky colours every frame (set from JS), so skip the usual 0.3s colour fades. The hero
            pictures keep theirs, to cross-fade day and night. */
-        html.sky-sweeping *:not(.hero-img-light):not(.hero-img-dark) {
+        html.sky-sweeping * {
             transition-duration: 0s !important;
         }
         /* The sky itself: a fixed layer under the page while --bg-primary is transparent. */
@@ -2353,8 +2353,8 @@
         /* The hero watercolours have white (day) and black (night) paper baked in; blend them
            so the paper takes on the sky colour instead of showing as a box. */
         @media (min-width: 769px) {
-            html.sky-sweeping .hero-image { mix-blend-mode: multiply; }
-            html.sky-sweeping[data-theme="dark"] .hero-image { mix-blend-mode: screen; }
+            html.sky-sweeping .hero-img-light { mix-blend-mode: multiply; }
+            html.sky-sweeping .hero-img-dark { mix-blend-mode: screen; }
         }
     </style>
 </head>
@@ -4763,6 +4763,108 @@
             haze.style.transform = `translateX(${(-drift * 0.4).toFixed(2)}%)`;
         }
 
+        // Hero photo during the sweep. MOCKUP: ?photo=a|b|c picks how the day and night
+        // pictures hand over (a = slow dissolve, b = cloud dissolve, c = into the haze).
+        const PHOTO_MODE = (new URLSearchParams(location.search).get('photo') || 'a').toLowerCase();
+        const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+
+        // A soft cloud field, made once: a few octaves of smoothed value noise.
+        const CLOUD_W = 160, CLOUD_H = 100;
+        let cloudField = null;
+        function makeCloudField() {
+            const field = new Float32Array(CLOUD_W * CLOUD_H);
+            let seed = 7;
+            const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+                        for (const [cells, weight] of [[4, 0.5], [8, 0.28], [16, 0.15], [32, 0.07]]) {
+                const gw = cells + 1, gh = Math.ceil(cells * CLOUD_H / CLOUD_W) + 1;
+                const grid = Array.from({ length: gw * gh }, rand);
+                for (let y = 0; y < CLOUD_H; y++) {
+                    for (let x = 0; x < CLOUD_W; x++) {
+                        const gx = x / CLOUD_W * cells, gy = y / CLOUD_W * cells;
+                        const ix = Math.floor(gx), iy = Math.floor(gy);
+                        const fx = gx - ix, fy = gy - iy;
+                        const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+                        const g = (i, j) => grid[Math.min(iy + j, gh - 1) * gw + Math.min(ix + i, gw - 1)];
+                        const v = (g(0, 0) * (1 - sx) + g(1, 0) * sx) * (1 - sy) + (g(0, 1) * (1 - sx) + g(1, 1) * sx) * sy;
+                        field[y * CLOUD_W + x] += v * weight;
+                    }
+                }
+            }
+            // Stretch to 0..1 so the clouds clear evenly across the whole hand-over.
+            let lo = Infinity, hi = -Infinity;
+            for (const v of field) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+            for (let i = 0; i < field.length; i++) field[i] = (field[i] - lo) / (hi - lo);
+            return field;
+        }
+        // Mask that shows the picture where the clouds have passed: alpha rises as the threshold falls.
+        function cloudMask(canvas, threshold, invert) {
+            const ctx = canvas.getContext('2d');
+            const img = ctx.createImageData(CLOUD_W, CLOUD_H);
+            for (let i = 0; i < cloudField.length; i++) {
+                let a = smooth(threshold - 0.09, threshold + 0.09, cloudField[i]);
+                if (invert) a = 1 - a;
+                img.data[i * 4 + 3] = Math.round(a * 255);
+            }
+            ctx.putImageData(img, 0, 0);
+            return `url(${canvas.toDataURL()})`;
+        }
+
+        function startPhotos() {
+            const box = document.querySelector('.hero-image');
+            const day = document.querySelector('.hero-img-light');
+            const night = document.querySelector('.hero-img-dark');
+            if (!box || !day || !night) return null;
+            // Lift the photo box out of its own layer (its centring transform), so each picture
+            // can blend with the sky behind it. Same place on screen, centred with a margin instead.
+            const moved = getComputedStyle(box).transform !== 'none';
+            if (moved) {
+                box.style.marginTop = `${-box.offsetHeight / 2}px`;
+                box.style.transform = 'none';
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = CLOUD_W;
+            canvas.height = CLOUD_H;
+            if (PHOTO_MODE === 'b' && !cloudField) cloudField = makeCloudField();
+            const setMask = (el, m) => { el.style.maskImage = m; el.style.webkitMaskImage = m; el.style.maskSize = '100% 100%'; el.style.webkitMaskSize = '100% 100%'; };
+            return {
+                paint(e) {
+                    if (PHOTO_MODE === 'b') {
+                        // Cloud dissolve: the night picture appears through drifting gaps in the
+                        // clouds while the day picture goes away in the same patches.
+                        const m = smooth(0.15, 0.85, e);
+                        const threshold = 1.1 - m * 1.2;
+                        setMask(night, cloudMask(canvas, threshold, false));
+                        setMask(day, cloudMask(canvas, threshold, true));
+                        day.style.opacity = 1;
+                        night.style.opacity = 1;
+                    } else if (PHOTO_MODE === 'c') {
+                        // Into the haze: the day picture softens and melts into the sky, then the
+                        // night picture comes out of the haze and sharpens.
+                        const out = smooth(0.1, 0.55, e), inn = smooth(0.45, 0.9, e);
+                        day.style.opacity = (1 - out).toFixed(3);
+                        day.style.filter = `blur(${(out * 16).toFixed(1)}px) saturate(${(1 - out * 0.4).toFixed(2)})`;
+                        night.style.opacity = inn.toFixed(3);
+                        night.style.filter = `blur(${((1 - inn) * 16).toFixed(1)}px) saturate(${(0.6 + inn * 0.4).toFixed(2)})`;
+                    } else {
+                        // Slow dissolve across most of the sweep.
+                        const m = smooth(0.2, 0.8, e);
+                        day.style.opacity = (1 - m).toFixed(3);
+                        night.style.opacity = m.toFixed(3);
+                    }
+                },
+                end() {
+                    for (const el of [day, night]) {
+                        ['opacity', 'filter', 'mask-image', '-webkit-mask-image', 'mask-size', '-webkit-mask-size']
+                            .forEach(p => el.style.removeProperty(p));
+                    }
+                    if (moved) {
+                        box.style.removeProperty('margin-top');
+                        box.style.removeProperty('transform');
+                    }
+                }
+            };
+        }
+
         let skySweep = null;
         function sweepSky(newTheme) {
             if (skySweep) skySweep.finishNow();
@@ -4786,6 +4888,8 @@
             document.body.prepend(layer);
             html.classList.add('sky-sweeping');
             html.style.setProperty('--bg-primary', 'transparent');
+            const photos = startPhotos();
+            if (photos) photos.paint(sunset ? 0 : 1);
             const end = () => {
                 cancelAnimationFrame(frame);
                 if (!swapped) applyTheme(newTheme);
@@ -4794,6 +4898,7 @@
                 // from transparent over 0.3s and the blank page behind them flashes through.
                 ['--bg-primary', '--text-primary', '--text-secondary', '--text-tertiary']
                     .forEach(v => html.style.removeProperty(v));
+                if (photos) photos.end();
                 getComputedStyle(document.body).backgroundColor;
                 layer.remove();
                 html.classList.remove('sky-sweeping');
@@ -4803,6 +4908,7 @@
                 const p = Math.min((now - start) / duration, 1);
                 const e = ease(p);
                 paintSky(layer, haze, sunset ? e : 1 - e);
+                if (photos) photos.paint(sunset ? e : 1 - e);
                 // Swap text and the rest of the theme halfway, around the orange-red.
                 if (!swapped && e >= 0.5) {
                     swapped = true;
