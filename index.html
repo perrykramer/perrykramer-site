@@ -4757,8 +4757,8 @@
             // stays a cool contrast against the warm middle of the sky.
             const ink = 1 - e;
             html.style.setProperty('--text-primary', skyColour(SKY_TOP, ink));
-            html.style.setProperty('--text-secondary', skyColour(SKY_TOP, ink, 0.72));
-            html.style.setProperty('--text-tertiary', skyColour(SKY_TOP, ink, 0.5));
+            html.style.setProperty('--text-secondary', skyColour(SKY_TOP, ink, 0.61));
+            html.style.setProperty('--text-tertiary', skyColour(SKY_TOP, ink, 0.41));
             haze.style.opacity = (0.5 * k).toFixed(3);
             haze.style.transform = `translateX(${(-drift * 0.4).toFixed(2)}%)`;
         }
@@ -4789,10 +4789,14 @@
             const end = () => {
                 cancelAnimationFrame(frame);
                 if (!swapped) applyTheme(newTheme);
+                // Put the theme colours back while transitions are still off, and make the browser
+                // apply them before turning transitions on again. Otherwise the backgrounds fade in
+                // from transparent over 0.3s and the blank page behind them flashes through.
                 ['--bg-primary', '--text-primary', '--text-secondary', '--text-tertiary']
                     .forEach(v => html.style.removeProperty(v));
-                html.classList.remove('sky-sweeping');
+                getComputedStyle(document.body).backgroundColor;
                 layer.remove();
+                html.classList.remove('sky-sweeping');
                 skySweep = null;
             };
             const step = now => {
