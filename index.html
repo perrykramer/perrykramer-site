@@ -2329,44 +2329,20 @@
             .hero h1 { text-align: center; }
         }
 
-        /* Sunset / sunrise sweep when switching themes. A tall sky gradient slides through the
-           viewport (white, soft yellow, orange, deep red, black) while a sun sinks or rises.
-           The theme swaps underneath while the sky is black (or white), then the sky fades away. */
-        .sky-transition {
-            position: fixed;
-            inset: 0;
-            z-index: 5000;
-            pointer-events: none;
-            overflow: hidden;
+        /* Sunset / sunrise: while the theme switches, the page background steps through
+           sky colours (set from JS on --bg-primary), so skip the usual 0.3s background fade. */
+        html.sky-sweeping body,
+        html.sky-sweeping nav,
+        html.sky-sweeping footer,
+        html.sky-sweeping .tabs,
+        html.sky-sweeping .theme-toggle {
+            transition-property: color, border-color, stroke !important;
         }
-        .sky-gradient {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 600vh;
-            background: linear-gradient(to bottom,
-                #ffffff 0%,
-                #ffffff 8%,
-                #fff3c4 22%,
-                #ffd27a 36%,
-                #ff9a4d 50%,
-                #e8573a 62%,
-                #a8243a 74%,
-                #4a1230 86%,
-                #0a0a0a 95%,
-                #0a0a0a 100%);
-            will-change: transform;
-        }
-        .sky-sun {
-            position: absolute;
-            left: 50%;
-            width: 38vmin;
-            height: 38vmin;
-            margin-left: -19vmin;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(255, 246, 214, 0.95) 0%, rgba(255, 214, 140, 0.75) 35%, rgba(255, 170, 90, 0.25) 60%, rgba(255, 150, 80, 0) 72%);
-            will-change: transform, opacity;
+        /* The hero watercolours have white (day) and black (night) paper baked in; blend them
+           so the paper takes on the sky colour instead of showing as a box. */
+        @media (min-width: 769px) {
+            html.sky-sweeping .hero-image { mix-blend-mode: multiply; }
+            html.sky-sweeping[data-theme="dark"] .hero-image { mix-blend-mode: screen; }
         }
     </style>
 </head>
@@ -4731,71 +4707,53 @@
             localStorage.setItem('theme', newTheme);
         }
 
-        // Sunset into night mode, sunrise back to day mode: a full-screen sky sweep.
+        // Sunset into night mode, sunrise back to day mode: the page background runs through
+        // sky colours (white, soft yellow, orange, deep red, black) and the theme swaps halfway.
         // A click during a sweep finishes it at once, then starts the next one.
+        const SKY = ['#ffffff', '#fff3c4', '#ffd27a', '#ff9a4d', '#e8573a', '#a8243a', '#4a1230', '#0a0a0a']
+            .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+        function skyColour(t) {
+            const x = Math.min(Math.max(t, 0), 1) * (SKY.length - 1);
+            const i = Math.min(Math.floor(x), SKY.length - 2);
+            const f = x - i;
+            const c = SKY[i].map((v, k) => Math.round(v + (SKY[i + 1][k] - v) * f));
+            return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+        }
         let skySweep = null;
         function sweepSky(newTheme) {
             if (skySweep) skySweep.finishNow();
-            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (reduceMotion || !document.body.animate) {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 applyTheme(newTheme);
                 return;
             }
             const sunset = newTheme === 'dark';
-            const overlay = document.createElement('div');
-            overlay.className = 'sky-transition';
-            overlay.setAttribute('aria-hidden', 'true');
-            const sky = document.createElement('div');
-            sky.className = 'sky-gradient';
-            const sun = document.createElement('div');
-            sun.className = 'sky-sun';
-            overlay.append(sky, sun);
-            document.body.appendChild(overlay);
-
-            // The sky shows its white top at day and its black bottom at night.
-            const day = 'translateY(0)';
-            const night = 'translateY(-500vh)';
-            const sweepMs = 1600;
-            const easing = 'cubic-bezier(0.45, 0, 0.35, 1)';
-            // Fade in over the matching page colour, so the start is seamless.
-            const fadeIn = overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'forwards' });
-            const skyAnim = sky.animate(
-                [{ transform: sunset ? day : night }, { transform: sunset ? night : day }],
-                { duration: sweepMs, delay: 120, easing, fill: 'both' });
-            // Sun: high in the sky at day, below the horizon at night.
-            const sunHigh = { transform: 'translateY(22vh) scale(1)', opacity: 0.9 };
-            const sunLow = { transform: 'translateY(110vh) scale(1.25)', opacity: 0 };
-            const sunAppears = { transform: 'translateY(22vh) scale(1)', opacity: 0 };
-            const sunAnim = sun.animate(sunset ? [sunAppears, { ...sunHigh, offset: 0.15 }, sunLow] : [sunLow, sunHigh],
-                { duration: sweepMs * 0.85, delay: sunset ? 0 : 120 + sweepMs * 0.15, easing, fill: 'both' });
-
+            const duration = 1800;
+            const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+            const start = performance.now();
             let swapped = false;
-            let done = false;
-            const cleanUp = () => {
-                if (done) return;
-                done = true;
-                overlay.remove();
+            let frame = 0;
+            html.classList.add('sky-sweeping');
+            const end = () => {
+                cancelAnimationFrame(frame);
+                if (!swapped) applyTheme(newTheme);
+                html.style.removeProperty('--bg-primary');
+                html.classList.remove('sky-sweeping');
                 skySweep = null;
             };
-            const swap = () => {
-                if (swapped) return;
-                swapped = true;
-                applyTheme(newTheme);
-            };
-            skySweep = {
-                finishNow() {
-                    [fadeIn, skyAnim, sunAnim].forEach(a => a.cancel());
-                    swap();
-                    cleanUp();
+            const step = now => {
+                const p = Math.min((now - start) / duration, 1);
+                const e = ease(p);
+                html.style.setProperty('--bg-primary', skyColour(sunset ? e : 1 - e));
+                // Swap text and the rest of the theme halfway, around the orange-red.
+                if (!swapped && e >= 0.5) {
+                    swapped = true;
+                    applyTheme(newTheme);
                 }
+                if (p < 1) frame = requestAnimationFrame(step);
+                else end();
             };
-            skyAnim.finished.then(() => {
-                if (done) return;
-                swap();
-                const fadeOut = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out', fill: 'forwards' });
-                skySweep.finishNow = () => { fadeOut.cancel(); cleanUp(); };
-                fadeOut.finished.then(cleanUp, cleanUp);
-            }, () => {});
+            skySweep = { finishNow: end };
+            frame = requestAnimationFrame(step);
         }
 
         themeToggle.addEventListener('click', () => {
