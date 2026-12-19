@@ -21,13 +21,13 @@
         }
 
         :root {
-            --bg-primary: #ffffff;
-            --bg-secondary: #f5f5f5;
-            --bg-tertiary: #fafafa;
+            --bg-primary: #fdfbf7;
+            --bg-secondary: #f4f0e8;
+            --bg-tertiary: #f9f6f0;
             --text-primary: #1a1a1a;
             --text-secondary: #666;
             --text-tertiary: #999;
-            --border-color: #e5e5e5;
+            --border-color: #e8e3da;
             --shadow-color: rgba(0,0,0,0.1);
         }
 
@@ -207,7 +207,10 @@
             display: block;
             line-height: 0;
             overflow: visible !important;
+            /* The watercolour's white paper takes on the off-white page colour */
+            mix-blend-mode: multiply;
         }
+        [data-theme="dark"] .hero-image { mix-blend-mode: normal; }
 
         .hero-image img {
             width: 100%;
