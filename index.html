@@ -2323,6 +2323,11 @@
             .hero-scroll { left: auto; right: 1.25rem; bottom: 1rem; transform: none; flex-direction: row; gap: 0.5rem; height: 2.3rem; font-size: 0.85rem; }
             .hero-scroll-arrow { margin-top: -4px; }
         }
+        /* Phone header: name top-left (in line with the theme toggle), headline centered */
+        @media (max-width: 768px) {
+            nav .logo { align-self: flex-start; line-height: 32px; }
+            .hero h1 { text-align: center; }
+        }
     </style>
 </head>
 <body>
