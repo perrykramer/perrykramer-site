@@ -2371,9 +2371,32 @@
             html.sky-sweeping .hero-img-light { mix-blend-mode: multiply; }
             html.sky-sweeping .hero-img-dark { mix-blend-mode: screen; }
         }
+        /* The campfire watercolour sits on near-black paper that isn't quite the page's black, so
+           its rectangle can show. Fade its edges out so the paper melts into the page. */
+        @media (min-width: 769px) {
+            .hero-img-dark {
+                -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
+                                    linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+                -webkit-mask-composite: source-in;
+                mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
+                            linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+                mask-composite: intersect;
+            }
+        }
     </style>
 </head>
 <body>
+    <!-- Used while the theme changes: pushes the campfire picture's near-black paper to pure black,
+         so in "screen" blending it vanishes into the sky instead of showing as a box. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <filter id="crush-black" color-interpolation-filters="sRGB">
+            <feComponentTransfer>
+                <feFuncR type="linear" slope="1.1" intercept="-0.09"/>
+                <feFuncG type="linear" slope="1.1" intercept="-0.09"/>
+                <feFuncB type="linear" slope="1.1" intercept="-0.09"/>
+            </feComponentTransfer>
+        </filter>
+    </svg>
     <nav>
         <a href="#" class="logo">Perry Kramer</a>
         <div class="nav-right">
@@ -4803,7 +4826,7 @@
                     day.style.opacity = (1 - out).toFixed(3);
                     day.style.filter = `blur(${(out * 16).toFixed(1)}px) saturate(${(1 - out * 0.4).toFixed(2)})`;
                     night.style.opacity = inn.toFixed(3);
-                    night.style.filter = `blur(${((1 - inn) * 16).toFixed(1)}px) saturate(${(0.6 + inn * 0.4).toFixed(2)})`;
+                    night.style.filter = `url(#crush-black) blur(${((1 - inn) * 16).toFixed(1)}px) saturate(${(0.6 + inn * 0.4).toFixed(2)})`;
                 },
                 end() {
                     for (const el of [day, night]) {
