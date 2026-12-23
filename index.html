@@ -3302,7 +3302,7 @@
             img.className = 'book-cover';
             img.alt = book.title;
             img.style.display = 'none';
-            img.src = book.imageUrl || `images/book covers/${book.fileName}`;
+            img.src = book.imageUrl || `images/book covers/web/${book.fileName}`;
             
             img.onload = function() {
                 if (this.naturalWidth > 1 && this.naturalHeight > 1) {
@@ -3905,9 +3905,13 @@
                 photoItem.dataset.full = `images/adventures/${photo.fileName}`;
                 
                 const img = document.createElement('img');
-                // Web-sized copy (max 1200px) of the original phone photo: the 12-megapixel originals
+                // Resized copies of the original phone photos: the 12-megapixel originals
                 // took long enough to decode on iPhone to stall scrolling and tab swipes
-                img.src = `images/adventures/web/${photo.fileName.replace(/\.[^.]+$/, '.jpg')}`;
+                // Collage tiles use a smaller copy sized to the biggest tile that photo gets (thumb/); the
+                // full-screen viewer uses the 1200px copy (web/) and zooming swaps in the original.
+                const webName = photo.fileName.replace(/\.[^.]+$/, '.jpg');
+                img.src = `images/adventures/thumb/${webName}`;
+                photoItem.dataset.web = `images/adventures/web/${webName}`;
                 img.decoding = 'async';
                 img.alt = photo.caption;
                 img.loading = 'lazy';
@@ -4705,7 +4709,7 @@
 
         function openBookModal(bookIndex) {
             const book = books[bookIndex];
-            bookModalImage.src = book.imageUrl || `images/book covers/${book.fileName}`;
+            bookModalImage.src = book.imageUrl || `images/book covers/web/${book.fileName}`;
             bookModalImage.alt = book.title;
             bookModalTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
             bookModalAuthor.textContent = `by ${book.author}`;
@@ -5043,7 +5047,7 @@
                     const img = document.createElement('img');
                     img.className = 'book-cover-art';
                     img.alt = book.title;
-                    img.src = book.imageUrl || `images/book covers/${book.fileName}`;
+                    img.src = book.imageUrl || `images/book covers/web/${book.fileName}`;
                     diceVisual.appendChild(img);
                     diceTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
                     diceSub.textContent = `by ${book.author}`;
@@ -5893,7 +5897,7 @@
             const SLIDE_MS = 320;
             let items = [], index = 0, current = null, busy = false, lastFocus = null;
 
-            function srcOf(item) { const img = item.querySelector('img'); return img.currentSrc || img.src; }
+            function srcOf(item) { if (item.dataset.web) return item.dataset.web; const img = item.querySelector('img'); return img.currentSrc || img.src; }
             function captionOf(item) { const c = item.querySelector('.photo-caption'); return c ? c.textContent : ''; }
 
             function makeSlide(i, x) {
