@@ -2175,6 +2175,7 @@
             will-change: transform;
         }
         .cine-slide img {
+            transform-origin: center;
             max-width: 100%;
             max-height: 100%;
             object-fit: contain;
@@ -3322,7 +3323,7 @@
             img.className = 'book-cover';
             img.alt = book.title;
             img.style.display = 'none';
-            img.src = book.imageUrl || `images/book covers/${book.fileName}`;
+            img.src = book.imageUrl || `images/book covers/web/${book.fileName}`;
             
             img.onload = function() {
                 if (this.naturalWidth > 1 && this.naturalHeight > 1) {
@@ -3924,11 +3925,16 @@
                 const photoItem = document.createElement('div');
                 photoItem.className = `photo-item ${photo.size}`;
                 photoItem.dataset.tags = continentOf(photo.fileName);
+                photoItem.dataset.full = `images/adventures/${photo.fileName}`;
                 
                 const img = document.createElement('img');
-                // Web-sized copy (max 1200px) of the original phone photo: the 12-megapixel originals
+                // Resized copies of the original phone photos: the 12-megapixel originals
                 // took long enough to decode on iPhone to stall scrolling and tab swipes
-                img.src = `images/adventures/web/${photo.fileName.replace(/\.[^.]+$/, '.jpg')}`;
+                // Collage tiles use a smaller copy sized to the biggest tile that photo gets (thumb/); the
+                // full-screen viewer uses the 1200px copy (web/) and zooming swaps in the original.
+                const webName = photo.fileName.replace(/\.[^.]+$/, '.jpg');
+                img.src = `images/adventures/thumb/${webName}`;
+                photoItem.dataset.web = `images/adventures/web/${webName}`;
                 img.decoding = 'async';
                 img.alt = photo.caption;
                 img.loading = 'lazy';
@@ -4730,7 +4736,7 @@
 
         function openBookModal(bookIndex) {
             const book = books[bookIndex];
-            bookModalImage.src = book.imageUrl || `images/book covers/${book.fileName}`;
+            bookModalImage.src = book.imageUrl || `images/book covers/web/${book.fileName}`;
             bookModalImage.alt = book.title;
             bookModalTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
             bookModalAuthor.textContent = `by ${book.author}`;
@@ -5068,7 +5074,7 @@
                     const img = document.createElement('img');
                     img.className = 'book-cover-art';
                     img.alt = book.title;
-                    img.src = book.imageUrl || `images/book covers/${book.fileName}`;
+                    img.src = book.imageUrl || `images/book covers/web/${book.fileName}`;
                     diceVisual.appendChild(img);
                     diceTitle.textContent = book.year ? `${book.title} (${book.year})` : book.title;
                     diceSub.textContent = `by ${book.author}`;
@@ -5918,7 +5924,7 @@
             const SLIDE_MS = 320;
             let items = [], index = 0, current = null, busy = false, lastFocus = null;
 
-            function srcOf(item) { const img = item.querySelector('img'); return img.currentSrc || img.src; }
+            function srcOf(item) { if (item.dataset.web) return item.dataset.web; const img = item.querySelector('img'); return img.currentSrc || img.src; }
             function captionOf(item) { const c = item.querySelector('.photo-caption'); return c ? c.textContent : ''; }
 
             function makeSlide(i, x) {
@@ -5929,6 +5935,7 @@
                 img.src = srcOf(items[i]);
                 img.alt = captionOf(items[i]);
                 img.draggable = false;
+                if (items[i].dataset.full) img.dataset.full = items[i].dataset.full;
                 s.appendChild(img);
                 stage.appendChild(s);
                 return s;
@@ -5941,6 +5948,7 @@
             }
             function go(step, fromDx = 0) {
                 if (busy || items.length < 2 || !step) return;
+                resetZoom();
                 busy = true;
                 cine.classList.add('has-prev');
                 const W = window.innerWidth;
@@ -5965,6 +5973,7 @@
                 if (cine.classList.contains('open')) { if (items.indexOf(item) >= 0 && items.indexOf(item) !== index) land(items.indexOf(item)); return; }
                 items = Array.from(collage.querySelectorAll('.photo-item')).filter(el => el.style.display !== 'none');
                 index = Math.max(0, items.indexOf(item));
+                resetZoom();
                 stage.innerHTML = '';
                 cine.classList.remove('has-prev');
                 current = makeSlide(index, 0);
@@ -5985,6 +5994,7 @@
             // Swap straight to photo i (no sideways slide) and let it settle in place
             function land(i) {
                 if (busy) return;
+                resetZoom();
                 cine.classList.add('has-prev');
                 index = i;
                 const old = current;
@@ -5997,6 +6007,7 @@
             rollBtn.addEventListener('click', rollHere);
 
             function close() {
+                resetZoom();
                 cine.classList.remove('open');
                 document.body.classList.remove('cine-open');
                 stage.innerHTML = '';
@@ -6030,37 +6041,222 @@
                 }
             }, true);
 
-            // Swipe: the photo follows your finger sideways; a swipe down closes
-            let sx = 0, sy = 0, dx = 0, dy = 0, mode = null, t0 = 0;
+            // Touch: at normal size the photo follows your finger sideways and a swipe down closes.
+            // Two fingers pinch-zoom around the spot between them, one finger pans a zoomed photo
+            // (it glides to a stop and stretches a little at the edges), and a double-tap zooms in on
+            // that spot or back out. Swiping to the next photo only works at normal size.
+            const MAX_ZOOM = 4, TAP_ZOOM = 2.5, EASE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
+            let zs = 1, ztx = 0, zty = 0, box = null, glide = 0;
+            function zImg() { return current && current.querySelector('img'); }
+            function zoomed() { return zs > 1.01; }
+            function measure() {
+                const img = zImg();
+                box = img ? { cx: img.offsetLeft + img.offsetWidth / 2, cy: img.offsetTop + img.offsetHeight / 2, w: img.offsetWidth, h: img.offsetHeight } : null;
+                return box;
+            }
+            function drawZoom(ms) {
+                const img = zImg(); if (!img) return;
+                img.parentNode.classList.remove('landing');
+                img.style.transition = ms ? `transform ${ms}ms ${EASE}` : 'none';
+                img.style.transform = `translate3d(${ztx}px, ${zty}px, 0) scale(${zs})`;
+                cine.classList.toggle('zoomed', zoomed());
+                if (zs > 1.25) sharpen(img);
+            }
+            // Zoomed in, swap the web-sized copy for the full-size original so it stays crisp
+            function sharpen(img) {
+                if (img.dataset.sharp || !img.dataset.full) return;
+                img.dataset.sharp = '1';
+                const hi = new Image();
+                hi.src = img.dataset.full;
+                (hi.decode ? hi.decode() : Promise.resolve()).then(() => {
+                    if (!img.isConnected) return;
+                    img.dataset.nw = img.naturalWidth; img.dataset.nh = img.naturalHeight;
+                    fitSharp(img);
+                    img.src = hi.src;
+                }).catch(() => {});
+            }
+            // Keep the original at the same on-screen size the web copy had
+            function fitSharp(img) {
+                const nw = +img.dataset.nw, nh = +img.dataset.nh, slide = img.parentNode;
+                if (!nw || !nh || !slide) return;
+                const cs = getComputedStyle(slide);
+                const aw = slide.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                const ah = slide.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+                const k = Math.min(1, aw / nw, ah / nh);
+                img.style.width = nw * k + 'px';
+                img.style.height = nh * k + 'px';
+            }
+            function resetZoom() {
+                cancelAnimationFrame(glide);
+                zs = 1; ztx = zty = 0;
+                cine.classList.remove('zoomed');
+                const img = zImg();
+                if (img) { img.style.transition = ''; img.style.transform = ''; }
+            }
+            // How far the photo can move at zoom s and still cover the screen
+            function limits(s) {
+                const W = window.innerWidth, H = window.innerHeight, w = box.w * s, h = box.h * s;
+                return {
+                    x0: w > W ? Math.min(0, W - box.cx - w / 2) : 0, x1: w > W ? Math.max(0, w / 2 - box.cx) : 0,
+                    y0: h > H ? Math.min(0, H - box.cy - h / 2) : 0, y1: h > H ? Math.max(0, h / 2 - box.cy) : 0
+                };
+            }
+            const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+            const stretch = (v, lo, hi) => v < lo ? lo - (lo - v) * 0.3 : v > hi ? hi + (v - hi) * 0.3 : v;
+            // Zoom to s keeping the screen point (px, py) still
+            function zoomAround(s, px, py, ms) {
+                const lx = (px - box.cx - ztx) / zs, ly = (py - box.cy - zty) / zs;
+                zs = s;
+                const L = limits(zs);
+                ztx = clamp(px - box.cx - zs * lx, L.x0, L.x1);
+                zty = clamp(py - box.cy - zs * ly, L.y0, L.y1);
+                drawZoom(ms);
+            }
+            function settle() {
+                const L = limits(zs);
+                const nx = clamp(ztx, L.x0, L.x1), ny = clamp(zty, L.y0, L.y1);
+                if (nx !== ztx || ny !== zty) { ztx = nx; zty = ny; drawZoom(260); }
+            }
+
+            let sx = 0, sy = 0, dx = 0, dy = 0, mode = null, t0 = 0, multi = false, lastTap = null;
+            let p0 = null, pan0 = null, vel = null;
+            const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+            const mid = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+
+            function startPinch(e) {
+                cancelAnimationFrame(glide);
+                if (mode === 'x' || mode === 'y') { current.style.transform = 'translateX(0)'; cine.style.backgroundColor = ''; }
+                if (!zoomed()) measure();
+                if (!box) return;
+                const [a, b] = e.touches, m = mid(a, b);
+                p0 = { d: dist(a, b), s: zs, lx: (m.x - box.cx - ztx) / zs, ly: (m.y - box.cy - zty) / zs, m };
+                mode = 'pinch';
+            }
+            function startPan(t) {
+                cancelAnimationFrame(glide);
+                pan0 = { x: t.clientX, y: t.clientY, tx: ztx, ty: zty };
+                vel = { x: 0, y: 0, t: performance.now(), px: t.clientX, py: t.clientY };
+                mode = 'pan';
+            }
+            function endPan() {
+                const L = limits(zs);
+                if (ztx < L.x0 || ztx > L.x1 || zty < L.y0 || zty > L.y1 || performance.now() - vel.t > 80) return settle();
+                let vx = vel.x, vy = vel.y, last = performance.now();
+                const step = (now) => {
+                    const dt = Math.min(32, now - last); last = now;
+                    vx *= Math.pow(0.94, dt / 16); vy *= Math.pow(0.94, dt / 16);
+                    ztx += vx * dt; zty += vy * dt;
+                    if (ztx < L.x0 || ztx > L.x1) { ztx = clamp(ztx, L.x0, L.x1); vx = 0; }
+                    if (zty < L.y0 || zty > L.y1) { zty = clamp(zty, L.y0, L.y1); vy = 0; }
+                    drawZoom(0);
+                    if (Math.abs(vx) + Math.abs(vy) > 0.02) glide = requestAnimationFrame(step);
+                };
+                glide = requestAnimationFrame(step);
+            }
+            function endPinch() {
+                const m = p0.last || p0.m;
+                if (zs <= 1.01) { zs = 1; ztx = zty = 0; drawZoom(260); return; }
+                // past the max it eases back to the max around the same spot
+                const s = Math.min(zs, MAX_ZOOM);
+                ztx = m.x - box.cx - s * p0.lx; zty = m.y - box.cy - s * p0.ly; zs = s;
+                const L = limits(zs);
+                ztx = clamp(ztx, L.x0, L.x1); zty = clamp(zty, L.y0, L.y1);
+                drawZoom(260);
+            }
+            function doubleTap(x, y) {
+                if (zoomed()) { zs = 1; ztx = zty = 0; drawZoom(300); return; }
+                if (!measure()) return;
+                zoomAround(TAP_ZOOM, x, y, 300);
+            }
+
+            // Stop iOS from zooming the whole page instead of the photo
+            cine.addEventListener('gesturestart', (e) => e.preventDefault());
             stage.addEventListener('touchstart', (e) => {
-                if (busy || e.touches.length > 1) return;
-                sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = dy = 0; mode = null; t0 = Date.now();
-            }, { passive: true });
+                if (busy || !current) return;
+                if (e.touches.length > 1) { multi = true; if (e.touches.length === 2) startPinch(e); return; }
+                multi = false;
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = dy = 0; t0 = Date.now();
+                if (zoomed()) startPan(e.touches[0]); else mode = null;
+            }, { passive: false });
             stage.addEventListener('touchmove', (e) => {
                 if (busy || !current) return;
-                dx = e.touches[0].clientX - sx; dy = e.touches[0].clientY - sy;
+                e.preventDefault();
+                if (mode === 'pinch') {
+                    if (e.touches.length < 2) return;
+                    const [a, b] = e.touches, m = mid(a, b);
+                    let s = p0.s * dist(a, b) / p0.d;
+                    // a little give past the limits, like a rubber band
+                    if (s > MAX_ZOOM) s = MAX_ZOOM * Math.pow(s / MAX_ZOOM, 0.35);
+                    if (s < 1) s = Math.pow(s, 0.5);
+                    zs = s; p0.last = m;
+                    ztx = m.x - box.cx - s * p0.lx; zty = m.y - box.cy - s * p0.ly;
+                    drawZoom(0);
+                    return;
+                }
+                const t = e.touches[0];
+                dx = t.clientX - sx; dy = t.clientY - sy;
+                if (mode === 'pan') {
+                    const L = limits(zs), now = performance.now(), dt = now - vel.t;
+                    if (dt > 0) { vel.x = 0.6 * (t.clientX - vel.px) / dt + 0.4 * vel.x; vel.y = 0.6 * (t.clientY - vel.py) / dt + 0.4 * vel.y; }
+                    vel.t = now; vel.px = t.clientX; vel.py = t.clientY;
+                    ztx = stretch(pan0.tx + t.clientX - pan0.x, L.x0, L.x1);
+                    zty = stretch(pan0.ty + t.clientY - pan0.y, L.y0, L.y1);
+                    drawZoom(0);
+                    return;
+                }
+                if (mode === 'done' || multi) return;
                 if (!mode && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) mode = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
                 if (mode === 'x') current.style.transform = `translateX(${dx}px)`;
                 if (mode === 'y' && dy > 0) {
                     current.style.transform = `translateY(${dy}px) scale(${Math.max(0.85, 1 - dy / 1500)})`;
                     cine.style.backgroundColor = `rgba(5,5,5,${Math.max(0.4, 1 - dy / 400)})`;
                 }
-            }, { passive: true });
-            stage.addEventListener('touchend', () => {
+            }, { passive: false });
+            stage.addEventListener('touchend', (e) => {
                 if (!current || busy) return;
+                if (mode === 'pinch') {
+                    if (e.touches.length >= 2) { startPinch(e); return; }
+                    endPinch();
+                    if (e.touches.length === 1 && zoomed()) startPan(e.touches[0]); else mode = 'done';
+                    return;
+                }
+                if (e.touches.length) return;
+                if (mode === 'pan') {
+                    mode = null;
+                    if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && !multi) checkTap(e);
+                    else endPan();
+                    return;
+                }
                 const fast = Date.now() - t0 < 250;
                 if (mode === 'x' && (Math.abs(dx) > window.innerWidth * 0.2 || (fast && Math.abs(dx) > 40))) {
                     go(dx < 0 ? 1 : -1, dx);
                 } else if (mode === 'y' && (dy > 110 || (fast && dy > 50))) {
                     cine.style.backgroundColor = '';
                     close();
-                } else if (mode) {
+                } else if (mode === 'x' || mode === 'y') {
                     current.style.transition = 'transform 220ms ease';
                     current.style.transform = 'translateX(0)';
                     cine.style.backgroundColor = '';
                     const c = current; setTimeout(() => { c.style.transition = ''; }, 220);
+                } else if (!mode && !multi) {
+                    checkTap(e);
                 }
                 mode = null;
+            });
+            stage.addEventListener('touchcancel', () => { if (mode === 'pinch') endPinch(); else if (zoomed()) settle(); mode = null; });
+            function checkTap(e) {
+                const t = e.changedTouches[0], now = Date.now();
+                if (now - t0 > 300) { lastTap = null; return; }
+                if (lastTap && now - lastTap.t < 320 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 40 && e.target.tagName === 'IMG') {
+                    lastTap = null;
+                    e.preventDefault();
+                    doubleTap(t.clientX, t.clientY);
+                } else lastTap = { t: now, x: t.clientX, y: t.clientY };
+            }
+            window.addEventListener('resize', () => {
+                if (!cine.classList.contains('open')) return;
+                if (zoomed()) resetZoom();
+                const img = zImg(); if (img && img.dataset.nw) fitSharp(img);
             });
         })();
     </script>
