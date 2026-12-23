@@ -892,6 +892,25 @@
             display: block;
         }
 
+        /* Fill the collage across the rows instead of down each column, so the first photos in
+           the list are the ones at the top. Each photo spans enough thin rows (1/50 of a column
+           wide) for its shape; dense packing puts the next photo in the highest open spot.
+           Browsers without container units keep the columns above. */
+        @supports (width: 1cqw) {
+            .photo-collage-wrap { container-type: inline-size; }
+            .photo-collage {
+                --cols: 4;
+                --gap: 0.75rem;
+                display: grid;
+                grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+                grid-auto-rows: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) / 50);
+                grid-auto-flow: row dense;
+                column-gap: var(--gap);
+            }
+            .photo-item { grid-row: span var(--rows, 50); }
+            .photo-item img { height: 100%; object-fit: cover; }
+        }
+
         /* Size classes no longer needed for masonry -
            photos display at natural aspect ratios */
         .photo-item.wide,
@@ -1554,6 +1573,8 @@
             .photo-collage {
                 column-count: 2;
                 column-gap: 0.5rem;
+                --cols: 2;
+                --gap: 0.5rem;
             }
 
             .photo-item {
@@ -3104,7 +3125,7 @@
                 <button class="filter-btn" data-filter="africa">Africa</button>
                 <button class="filter-btn" data-filter="north-america">North America</button>
             </div>
-            <div class="photo-collage" id="adventuresCollage"></div>
+            <div class="photo-collage-wrap"><div class="photo-collage" id="adventuresCollage"></div></div>
         </div>
 
         <div id="writing-and-projects" class="tab-content">
@@ -3729,6 +3750,15 @@
 
         // Adventure photos - dynamically load from images/adventures folder
         const adventurePhotos = [
+            // Perry's favorites, shown first
+            { fileName: "Switzerland IMG_5030.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
+            { fileName: "Switzerland IMG_5404.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
+            { fileName: "Egypt IMG_1901.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
+            { fileName: "Egypt IMG_6349.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
+            { fileName: "Switzerland IMG_5566.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
+            { fileName: "Egypt IMG_5952.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
+            { fileName: "Egypt IMG_6365.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
+            // Everything else
             { fileName: "Mt Fuji.jpg", caption: "Mt Fuji", size: "large", w: 1600, h: 1302 },
             { fileName: "Tokyo.jpg", caption: "Tokyo", size: "tall", w: 3024, h: 4032 },
             { fileName: "Osaka Castle.jpg", caption: "Osaka Castle", size: "large", w: 4032, h: 3024 },
@@ -3776,15 +3806,12 @@
             { fileName: "Switzerland IMG_4942.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
             { fileName: "Switzerland IMG_5676.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
             { fileName: "Switzerland 28423935.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
-            { fileName: "Switzerland IMG_5566.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
             { fileName: "Italy IMG_5714.jpg", caption: "Italy", size: "medium", w: 1200, h: 1600 },
             { fileName: "Czech Republic IMG_6390.jpg", caption: "Czech Republic", size: "medium", w: 1600, h: 1067 },
             { fileName: "Czech Republic IMG_6478.jpg", caption: "Czech Republic", size: "medium", w: 691, h: 1600 },
             { fileName: "Czech Republic IMG_2064.jpg", caption: "Czech Republic", size: "medium", w: 1200, h: 1600 },
             { fileName: "Egypt IMG_6431.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
             { fileName: "Egypt IMG_1904.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
-            { fileName: "Egypt IMG_5952.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
-            { fileName: "Egypt IMG_6365.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
             { fileName: "Egypt IMG_6385.jpg", caption: "Egypt", size: "medium", w: 1200, h: 1600 },
             // From Perry's Google Photos "Adventures" album. Country captions come from each photo's GPS;
             // blank captions are photos with no location yet.
@@ -3805,7 +3832,6 @@
             { fileName: "Germany IMG_4437.jpg", caption: "Germany", size: "medium", w: 1200, h: 1600 },
             { fileName: "Switzerland IMG_4717.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
             { fileName: "Switzerland IMG_4785.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
-            { fileName: "Switzerland IMG_5030.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
             { fileName: "Switzerland IMG_5044.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
             { fileName: "Switzerland IMG_5049.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
             { fileName: "Switzerland IMG_5246.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
@@ -3814,7 +3840,6 @@
             { fileName: "Switzerland IMG_5258.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
             { fileName: "Switzerland IMG_5299.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
             { fileName: "Switzerland IMG_5343.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
-            { fileName: "Switzerland IMG_5404.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
             { fileName: "Switzerland IMG_5595.jpg", caption: "Switzerland", size: "medium", w: 1600, h: 1200 },
             { fileName: "Switzerland IMG_5637.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
             { fileName: "Switzerland IMG_5657.jpg", caption: "Switzerland", size: "medium", w: 1200, h: 1600 },
@@ -3828,13 +3853,11 @@
             { fileName: "Egypt 67B5FB19.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
             { fileName: "Egypt AC1AEDC2.jpg", caption: "Egypt", size: "medium", w: 1085, h: 818 },
             { fileName: "Egypt D5F332FC.jpg", caption: "Egypt", size: "medium", w: 1085, h: 818 },
-            { fileName: "Egypt IMG_1901.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
             { fileName: "Egypt IMG_5878.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
             { fileName: "Egypt IMG_5963.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
             { fileName: "Egypt IMG_5994.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
             { fileName: "Egypt IMG_6037.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
             { fileName: "Egypt IMG_6052.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1067 },
-            { fileName: "Egypt IMG_6349.jpg", caption: "Egypt", size: "medium", w: 1600, h: 1200 },
             { fileName: "Egypt IMG_6358.jpg", caption: "Egypt", size: "medium", w: 1200, h: 1600 },
             { fileName: "Egypt IMG_6424.jpg", caption: "Egypt", size: "medium", w: 1200, h: 1600 },
             { fileName: "South Africa IMG_6007.jpg", caption: "South Africa", size: "medium", w: 1200, h: 1600 },
@@ -3910,7 +3933,11 @@
                 img.alt = photo.caption;
                 img.loading = 'lazy';
                 // Reserve the photo's space before it loads so the collage doesn't jump around.
-                if (photo.w && photo.h) { img.width = photo.w; img.height = photo.h; }
+                if (photo.w && photo.h) {
+                    img.width = photo.w; img.height = photo.h;
+                    // Rows to span in the collage; the extra 2.25 is the gap below the photo.
+                    photoItem.style.setProperty('--rows', Math.round(photo.h / photo.w * 50 + 2.25));
+                }
                 
                 const caption = document.createElement('div');
                 caption.className = 'photo-caption';
