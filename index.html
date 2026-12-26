@@ -4370,6 +4370,15 @@
                 url: 'https://perrykramer.substack.com/p/lessons-from-a-backpack',
                 image: 'https://substackcdn.com/image/fetch/$s_!dvgk!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Ffd17fe24-5432-41cc-b5e9-5b2f8f9650ad_2048x1536.jpeg'
             },
+            {
+                type: 'essay',
+                publication: 'The Modern Scientist',
+                title: 'What Apple Can Teach Us About Personal Finance Amid Tech Layoffs',
+                subtitle: 'Three reasons why boring is better.',
+                date: 'Feb 2023',
+                url: 'https://medium.com/the-modern-scientist/what-apple-can-teach-us-about-personal-finance-amid-tech-layoffs-de834bf4d71a',
+                image: 'https://miro.medium.com/v2/resize:fit:960/1*L64ofUhvyQMka4Hx_tkuYw.jpeg'
+            },
             // Videos: leave title/subtitle empty and the card fills in the title from YouTube
             // when the page loads. Typing a title here overrides that.
             { type: 'video', youtubeId: 'SeXYOJhNNCM', title: '', subtitle: '', date: '' },
@@ -4388,7 +4397,7 @@
                 const isProject = item.type === 'project';
                 const url = isVideo ? `https://www.youtube.com/watch?v=${item.youtubeId}` : item.url;
                 const image = isVideo ? `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg` : item.image;
-                const label = isVideo ? 'Video' : isProject ? 'Project' : "Essay · Where's Perry";
+                const label = isVideo ? 'Video' : isProject ? 'Project' : `Essay · ${esc(item.publication || "Where's Perry")}`;
                 const arrow = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
                 const cover = image
                     ? `<img src="${esc(image)}" alt="" decoding="async">`
