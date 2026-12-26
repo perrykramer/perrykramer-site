@@ -651,6 +651,12 @@
             display: block;
         }
 
+        /* Books Perry hasn't finished yet */
+        .book-unfinished .book-cover-wrapper {
+            filter: grayscale(0.7);
+            opacity: 0.55;
+        }
+
         .book-cover-fallback {
             width: 100%;
             height: 100%;
@@ -3303,7 +3309,10 @@
             {title: "Freakonomics", author: "Steven D. Levitt", year: 2005, fileName: "Freakonomics.jpg", tags: ["nonfiction", "economics"], asin: "0060731338"},
             {title: "A Game of Thrones", author: "George R.R. Martin", year: 1996, fileName: "A Game of Thrones.jpg", tags: ["fiction", "fantasy"], asin: "0553573403"},
             {title: "Getting Things Done", author: "David Allen", year: 2001, fileName: "Getting Things Done.jpg", tags: ["nonfiction", "productivity", "business"], asin: "0143126563"},
+            {title: "Gödel, Escher, Bach", author: "Douglas Hofstadter", year: 1979, fileName: "Godel, Escher, Bach.jpg", tags: ["nonfiction", "mathematics", "philosophy"], asin: "0465026567", unfinished: true},
             {title: "The Great Gatsby", author: "F. Scott Fitzgerald", year: 1925, fileName: "The Great Gatsby.jpg", tags: ["fiction", "classic"], asin: "0743273567"},
+            {title: "Growth Levers and How to Find Them", author: "Matt Lerner", year: 2023, fileName: "Growth Levers and How to Find Them.jpg", tags: ["nonfiction", "business"], asin: "173842622X"},
+            {title: "Guns, Germs, and Steel", author: "Jared Diamond", year: 1997, fileName: "Guns, Germs, and Steel.jpg", tags: ["nonfiction", "history", "science"], asin: "0393354326", unfinished: true},
             {title: "The Holy Bible", author: "English Standard Version", imageUrl: "https://covers.openlibrary.org/b/id/10197661-L.jpg", tags: ["nonfiction", "religion", "classic"], asin: "0007466021"},
             {title: "How to Read Literature Like a Professor", author: "Thomas C. Foster", year: 2003, fileName: "How to Read Literature Like a Professor.jpg", tags: ["nonfiction", "literature"], asin: "006296359X"},
             {title: "How Will You Measure Your Life?", author: "Clayton M. Christensen", year: 2012, fileName: "How Will You Measure Your Life.jpg", tags: ["nonfiction", "business", "self-help"], asin: "0062102419"},
@@ -3332,6 +3341,7 @@
             {title: "Rich Dad Poor Dad", author: "Robert T. Kiyosaki", year: 1997, imageUrl: "https://covers.openlibrary.org/b/isbn/9781612680194-L.jpg", tags: ["nonfiction", "business", "investing"], asin: "1612680194"},
             {title: "The Shape of Space", author: "Jeffrey R. Weeks", year: 1985, fileName: "The Shape of Space.jpg", tags: ["nonfiction", "mathematics"], asin: "0824707095"},
             {title: "Shape Up", author: "Ryan Singer", year: 2019, fileName: "Shape Up.jpg", tags: ["nonfiction", "business", "productivity"], asin: "B08XLGPP1K"},
+            {title: "Shōgun", author: "James Clavell", year: 1975, fileName: "Shogun.jpg", tags: ["fiction", "historical"], asin: "0440178002", unfinished: true},
             {title: "The Road", author: "Cormac McCarthy", year: 2006, fileName: "The Road.jpg", tags: ["fiction"], asin: "0307387895"},
             {title: "Romeo and Juliet", author: "William Shakespeare", year: 1597, fileName: "Romeo and Juliet.jpg", tags: ["fiction", "drama", "classic"], asin: "0743477111"},
             {title: "The Things They Carried", author: "Tim O'Brien", year: 1990, fileName: "The Things They Carried.jpg", tags: ["fiction", "war"], asin: "0618706410"},
@@ -3364,6 +3374,7 @@
             const item = document.createElement('div');
             item.className = 'grid-item';
             item.setAttribute('data-tags', book.tags.join(' '));
+            if (book.unfinished) item.classList.add('book-unfinished');
             
             const gradient = gradients[index % gradients.length];
             
