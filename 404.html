@@ -9,9 +9,12 @@
         // puts the clean URL back and opens the right section.
         (function () {
             var l = window.location;
+            // Remember where the visitor came from; the redirect would hide it from analytics
+            try { sessionStorage.setItem('entryReferrer', document.referrer); } catch (e) {}
             l.replace(
                 l.protocol + '//' + l.host + '/?p=' +
                 encodeURIComponent(l.pathname.replace(/^\/+/, '')) +
+                (l.search ? '&' + l.search.slice(1) : '') +
                 l.hash
             );
         })();

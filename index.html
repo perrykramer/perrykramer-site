@@ -6,6 +6,7 @@
     <!-- Stop iOS Safari from turning restaurant names and neighborhoods into Maps links -->
     <meta name="format-detection" content="telephone=no, address=no, email=no, date=no">
     <title>Perry Kramer</title>
+    <script src="/js/analytics.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -3806,7 +3807,10 @@
             const p = params.get('p');
             if (p === null || !useCleanPaths) return;
             const slug = p.replace(/^\/+|\/+$/g, '');
-            history.replaceState(null, '', SECTIONS[slug] ? '/' + slug + location.hash : '/' + location.hash);
+            // Keep any other query (such as utm_source tags on shared links) for analytics
+            params.delete('p');
+            const rest = (params.toString() ? '?' + params : '') + location.hash;
+            history.replaceState(null, '', (SECTIONS[slug] ? '/' + slug : '/') + rest);
         })();
 
         // On load: open the section named in the URL and jump to it
@@ -5307,6 +5311,7 @@
 
             function openItem(tabId, item) {
                 render(tabId, item);
+                window.trackOpen?.(tabId, diceTitle.textContent.trim());
                 if (item.dataset && item.dataset.yt) playVideo();
                 diceAgainLabel.textContent = 'Roll dice';
                 animateCard('deal');
@@ -6093,6 +6098,7 @@
                 cine.classList.add('open');
                 document.body.classList.add('cine-open');
                 setInfo();
+                window.trackOpen?.('adventures', captionEl.textContent.trim());
             }
             // Roll dice: a random photo from the same shuffled pile the die uses
             function rollHere() {
