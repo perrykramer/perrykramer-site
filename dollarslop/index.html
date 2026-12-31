@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no, address=no, email=no, date=no">
+    <meta name="robots" content="noindex">
+    <title>Dollar Slop · Perry Kramer</title>
+    <script>
+        try { if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* private mode */ }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* Colours, nav and footer match index.html */
+        :root {
+            --bg-primary: #fdfbf7;
+            --bg-secondary: #f4f0e8;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666;
+            --text-tertiary: #999;
+            --border-color: #e8e3da;
+            --row-hover: #f3eee3;
+            --accent: #b8321f;
+            --rule: rgba(20, 18, 16, 0.25);
+            --bar: #e6dfd1;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --text-primary: #f0f0f0;
+            --text-secondary: #a0a0a0;
+            --text-tertiary: #707070;
+            --border-color: #2a2a2a;
+            --row-hover: #1c1a17;
+            --accent: #e0604a;
+            --rule: rgba(240, 240, 240, 0.22);
+            --bar: #2a2824;
+        }
+        [data-theme="dark"] body, [data-theme="dark"] body * { text-transform: lowercase !important; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.7;
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            overflow-x: hidden;
+        }
+        button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+        a { -webkit-tap-highlight-color: transparent; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        nav { padding: 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .logo { font-size: 1.1rem; font-weight: 600; color: var(--text-primary); text-decoration: none; letter-spacing: -0.02em; white-space: nowrap; }
+        .nav-right { display: flex; align-items: center; gap: 2.5rem; }
+        .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+        .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.95rem; white-space: nowrap; }
+        .nav-links a:hover { color: var(--text-primary); }
+        .theme-toggle { width: 32px; height: 32px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .theme-toggle svg { width: 18px; height: 18px; stroke: var(--text-primary); }
+        .moon-icon, [data-theme="dark"] .sun-icon { display: none; }
+        [data-theme="dark"] .moon-icon { display: block; }
+
+        main { max-width: 1300px; margin: 0 auto; padding: 3.5rem 0.5rem 0; }
+        [hidden] { display: none !important; }
+
+        .slop-title {
+            font: 400 clamp(3.2rem, 9vw, 7rem)/0.95 'Bagel Fat One', 'Space Grotesk', sans-serif;
+            margin-bottom: 2.75rem;
+        }
+
+        .controls { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: center; margin-bottom: 1.75rem; }
+        .filters { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .filter-btn { padding: 0.5rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 20px; font-size: 0.85rem; line-height: 1.7; color: var(--text-secondary); cursor: pointer; }
+        .filter-btn:hover { background: var(--border-color); }
+        .filter-btn.active { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+        .sorts { display: inline-flex; border: 1.5px solid var(--text-primary); }
+        .sort-btn { background: none; border: 0; cursor: pointer; padding: 0.45rem 0.9rem; font: 700 0.72rem 'Space Grotesk', sans-serif; white-space: nowrap; }
+        .sort-btn + .sort-btn { border-left: 1.5px solid var(--text-primary); }
+        .sort-btn[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }
+
+        /* Ink drawing on paper, like the Mental Models cards. The paper stays light at night. */
+        .paper { background: #f3eee3; display: flex; align-items: center; justify-content: center; border-radius: 4px; overflow: hidden; }
+        [data-theme="dark"] .paper { background: #ece5d6; }
+        .paper svg { display: block; width: 100%; height: 100%; fill: none; stroke: #141210; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+        .paper .solid { fill: #141210; stroke: none; }
+        .paper .red { stroke: #b8321f; }
+
+        .name { font-family: 'Bagel Fat One', 'Space Grotesk', sans-serif; font-weight: 400; line-height: 1.05; }
+        .num { font: 700 1.05rem/1.2 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .num small { font-size: 0.72em; font-weight: 500; color: var(--text-secondary); }
+        .lab { font: 500 0.76rem/1.3 'Space Grotesk', sans-serif; color: var(--text-secondary); white-space: nowrap; }
+        .is-sorted .num, .is-sorted .num small { color: var(--accent); }
+        .cost { letter-spacing: 0.04em; }
+        .cost i { font-style: normal; color: var(--text-tertiary); opacity: 0.45; }
+
+        /* A: cards */
+        .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem 2rem; }
+        .card { color: inherit; text-decoration: none; display: flex; flex-direction: column; }
+        .card .paper { aspect-ratio: 4 / 3; padding: 7%; margin-bottom: 1rem; transition: transform 0.3s, box-shadow 0.3s; }
+        .card:hover .paper { transform: scale(1.02); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+        .card .name { font-size: clamp(1.45rem, 2.2vw, 1.85rem); margin-bottom: 0.8rem; }
+        .card .stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0.5rem; border-top: 2px solid var(--text-primary); padding-top: 0.6rem; margin-top: auto; }
+
+        /* B: list, same grid language as NYC Top 3's */
+        .list { border-top: 2px solid var(--text-primary); }
+        .row { color: inherit; text-decoration: none; display: grid; grid-template-columns: 92px minmax(0, 1fr) repeat(4, 130px); gap: 0 1.25rem; align-items: center; padding: 0.8rem 0.5rem 0.8rem 0; border-bottom: 1px solid var(--rule); }
+        .row:hover { background: var(--row-hover); }
+        .row .paper { width: 92px; height: 78px; padding: 6px; }
+        .row .name { font-size: clamp(1.5rem, 2.8vw, 2.1rem); }
+        .row .stats { display: contents; }
+
+        /* One recipe */
+        .back { display: inline-block; font: 500 0.95rem 'Space Grotesk', sans-serif; color: var(--text-secondary); text-decoration: none; margin-bottom: 1.5rem; }
+        .back:hover { color: var(--text-primary); }
+        .recipe-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr); gap: 3rem; align-items: start; }
+        .recipe h1 { font-size: clamp(2.6rem, 6.5vw, 5rem); margin-bottom: 2rem; }
+        .recipe .paper.big { aspect-ratio: 16 / 10; padding: 5%; }
+        /* Drawn like the label on the back of the can */
+        .label { border: 2px solid var(--text-primary); padding: 0.4rem 1rem 0.5rem; font-family: 'Space Grotesk', sans-serif; }
+        .label > div { display: flex; justify-content: space-between; align-items: baseline; padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }
+        .label > div:last-child { border-bottom: 0; }
+        .label .lab { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+        .label .num { font-size: 1.3rem; }
+        .label .lead { border-bottom: 10px solid var(--text-primary); }
+        .label .lead .num { font-size: 3rem; line-height: 1; }
+        .label .cost-row { border-top: 5px solid var(--text-primary); }
+        .cols { display: grid; grid-template-columns: minmax(290px, 1fr) minmax(0, 1.5fr); gap: 3rem; margin-top: 3rem; }
+        .cols h2 { font: 700 1.15rem 'Space Grotesk', sans-serif; border-bottom: 2px solid var(--text-primary); padding-bottom: 0.4rem; }
+        .ing { display: flex; justify-content: space-between; align-items: center; gap: 1rem; height: 46px; border-bottom: 1px solid var(--rule); font: 500 0.95rem 'Space Grotesk', sans-serif; }
+        .step { display: grid; grid-template-columns: 2.2rem 1fr; padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
+        .step b { font: 400 1.5rem/1 'Bagel Fat One', sans-serif; color: var(--accent); }
+        /* Grey bars hold the place of words Perry hasn't written yet */
+        .bar { display: block; height: 0.7rem; border-radius: 3px; background: var(--bar); }
+        .bar + .bar { margin-top: 0.65rem; }
+        .notes { margin-bottom: 1.5rem; }
+
+        footer { border-top: 1px solid var(--border-color); padding: 3rem 0.5rem 6rem; margin-top: 6rem; }
+        .footer-content { max-width: 1300px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .footer-text { font-size: 0.85rem; color: var(--text-tertiary); }
+        .social-links { display: flex; align-items: center; gap: 1.6rem; }
+        .social-links a { display: inline-flex; color: var(--text-tertiary); }
+        .social-links a:hover { color: var(--text-primary); }
+        .social-links svg { width: 18px; height: 18px; fill: currentColor; display: block; }
+
+        /* Mockup only: switches between the two layouts. Remove before launch. */
+        .mock { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 0.4rem; background: #1a1a1a; color: #fff; border: 1px solid #444; border-radius: 8px; padding: 0.4rem 0.5rem 0.4rem 0.9rem; font-size: 0.8rem; white-space: nowrap; z-index: 20; }
+        .mock button { background: none; border: 0; border-radius: 5px; padding: 0.25rem 0.8rem; cursor: pointer; color: #fff; }
+        .mock button[aria-pressed="true"] { background: #fff; color: #1a1a1a; }
+
+        @media (min-width: 769px) and (max-width: 1100px) {
+            .nav-right { gap: 1.25rem; }
+            .nav-links { gap: 1.1rem; }
+            .nav-links a { font-size: 0.88rem; }
+            .row { grid-template-columns: 92px minmax(0, 1fr) repeat(4, 84px); }
+        }
+        @media (max-width: 1320px) { main, footer { padding-left: 1.25rem; padding-right: 1.25rem; } }
+        @media (max-width: 768px) {
+            nav { position: relative; padding: 1rem 0.5rem; flex-direction: column; gap: 1rem; }
+            .logo { align-self: flex-start; padding-left: 0.75rem; }
+            .nav-right { flex-direction: column; gap: 1rem; width: 100%; }
+            .nav-links { flex-wrap: wrap; justify-content: center; gap: 0.75rem 1.25rem; }
+            .theme-toggle { position: absolute; top: 1rem; right: 0.5rem; }
+            main { padding-top: 2rem; }
+            .slop-title { margin-bottom: 2rem; }
+            .sorts { width: 100%; }
+            .sort-btn { flex: 1 1 auto; padding: 0.55rem 0.3rem; }
+            .filter-btn { padding: 0.4rem 0.9rem; }
+            .cards { grid-template-columns: 1fr; gap: 2.5rem; }
+            .card .paper { aspect-ratio: 16 / 10; }
+            .row { grid-template-columns: 76px 3.3fr 3.6fr 2.8fr 4fr; gap: 0.55rem 0.7rem; align-items: start; padding: 1rem 0; }
+            .row .paper { width: 76px; height: 84px; grid-row: 1 / 3; }
+            .row .name { grid-column: 2 / 6; font-size: 1.45rem; }
+            .row .num { font-size: 0.95rem; }
+            .row .lab { font-size: 0.7rem; }
+            .recipe-top, .cols { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+            .cols { margin-top: 2.25rem; gap: 2.25rem; }
+            .footer-content { flex-direction: column; gap: 1rem; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+        <filter id="ink-brush" x="-10%" y="-10%" width="120%" height="120%">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="3" seed="7" result="t"/>
+                        <feDisplacementMap in="SourceGraphic" in2="t" scale="2.6" result="d"/>
+                        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="3" result="s"/>
+                        <feColorMatrix in="s" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -4 3.6" result="m"/>
+                        <feComposite in="d" in2="m" operator="in"/>
+                    </filter>
+    </defs></svg>
+    <nav>
+        <a href="/" class="logo">Perry Kramer</a>
+        <div class="nav-right">
+            <ul class="nav-links">
+                <li><a data-section="bookshelf">Bookshelf</a></li>
+                <li><a data-section="writing-and-projects">Writing &amp; Projects</a></li>
+                <li><a data-section="mental-models">Mental Models</a></li>
+                <li><a data-section="adventures">Adventures</a></li>
+                <li><a data-section="nyc-top-3s">NYC Top 3's</a></li>
+                <li><a href="/#contact">Contact</a></li>
+            </ul>
+            <button class="theme-toggle" aria-label="Toggle dark mode">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/>
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <main>
+        <section id="index">
+            <h1 class="slop-title">Dollar Slop</h1>
+            <div class="controls">
+                <div class="filters" id="filters">
+                    <button class="filter-btn active" data-kind="all">All</button>
+                    <button class="filter-btn" data-kind="recipes">Recipes</button>
+                    <button class="filter-btn" data-kind="thoughts">Thoughts</button>
+                    <button class="filter-btn" data-kind="ideas">Ideas</button>
+                </div>
+                <div class="sorts" id="sorts" role="group" aria-label="Sort"></div>
+            </div>
+            <div id="items"></div>
+        </section>
+        <section id="recipe" class="recipe" hidden></section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p class="footer-text">© 2024 Perry Kramer</p>
+            <div class="social-links">
+                <a href="https://www.linkedin.com/in/perry-kramer/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+                <a href="https://www.instagram.com/perrykramer/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></a>
+                <a href="https://x.com/perrykramer_" target="_blank" rel="noopener noreferrer" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+                <a href="https://perrykramer.substack.com" target="_blank" rel="noopener noreferrer" aria-label="Substack"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg></a>
+                <a href="https://www.youtube.com/@perrykramer5" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
+                <a href="https://www.tiktok.com/@wheres.perry.5" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a>
+            </div>
+        </div>
+    </footer>
+
+    <div class="mock"><span>Mockup</span><button data-view="a">A</button><button data-view="b">B</button></div>
+
+    <script>
+        // PLACEHOLDER DATA: every number here is a stand-in until Perry supplies his own.
+        // cost is 1 (cheapest) to 5. No numbers = shows a dash.
+        const items = [
+            { slug: 'canned-tuna-and-chicken', name: 'Canned tuna and chicken', kind: 'ideas', protein: 25, calories: 110, sugar: 0, cost: 2,
+              art: '<ellipse cx="42" cy="38" rx="27" ry="9"/><path d="M15 38v28c0 5 12 9.500 27 9.500s27-4.500 27-9.500V38"/><ellipse cx="42" cy="38" rx="21" ry="6"/><path d="M42 38c3-5 10-6 12-3s-4 5-7 3"/><path class="red" d="M25 60c6-7 19-7 25 0c-6 7-19 7-25 0zM50 60l8-5v10z"/><circle class="solid" cx="31" cy="59" r="1.500"/><path d="M75 47c3-3 28-3 31 0v26c-3 4-28 4-31 0z"/><path d="M75 47c3 4 28 4 31 0M75 53c4 3 27 3 31 0M75 68c4 3 27 3 31 0"/>' },
+            { slug: 'trader-joes', name: 'Trader Joe\'s', kind: 'thoughts',
+              art: '<path d="M34 30l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3v56H34z"/><path d="M82 30l7 6v44l-7 6M82 60l7-6"/><path d="M48 44c0-12 20-12 20 0"/><path class="red" d="M58 56c-3-4-11-3-11 4 0 6 6 12 11 12s11-6 11-12c0-7-8-8-11-4zM58 56c0-3 1-5 3-6"/><path d="M42 27c-2-8-8-12-13-13M48 25c0-8-1-13-4-17M55 26c2-8 6-12 11-14"/>' },
+            { slug: 'chili-recipe', name: 'Chili recipe', kind: 'recipes',
+              art: '<path d="M24 48h72c0 20-13 34-36 34S24 68 24 48z"/><path d="M24 48c6-8 66-8 72 0"/><path d="M48 82l-3 5h30l-3-5"/><path class="red" d="M42 60c8 9 24 11 35 3c-7 13-29 13-35-3zM42 60c-1-2-3-3-5-3"/><path d="M46 34c-4-5 4-8 0-14M60 32c-4-5 4-8 0-14M74 34c-4-5 4-8 0-14"/><circle class="solid" cx="46" cy="45.500" r="1.800"/><circle class="solid" cx="60" cy="46" r="1.800"/><circle class="solid" cx="73" cy="45" r="1.800"/>' },
+            { slug: 'bananas-and-pb', name: 'Bananas and PB', kind: 'ideas', protein: 8, calories: 295, sugar: 17, cost: 1,
+              art: '<path d="M22 24c0 26 14 45 40 48c4 0 5 5 1 7c-32 6-54-20-47-54z"/><path d="M16 25l1-7h5l0 6M25 34c4 20 16 33 34 40"/><path d="M72 38h30v38c0 4-2 6-6 6H78c-4 0-6-2-6-6z"/><path d="M70 28h34v10H70zM77 28v10M84 28v10M91 28v10M98 28v10"/><path class="red" d="M72 50h30M72 68h30"/><path d="M82 63v-8h4c3 0 3 4 0 4h-4M91 55v8h3c3 0 3-4 0-4c3 0 3-4 0-4z"/>' },
+            { slug: 'steaming-broccoli', name: 'Steaming broccoli', kind: 'ideas', protein: 4, calories: 55, sugar: 2, cost: 1,
+              art: '<path d="M52 58c-1 10-3 18-6 26h27c-3-8-5-16-5-26"/><path d="M52 60c-5 5-13 4-15-1c-8 1-12-8-6-13c-4-7 3-14 10-11c2-9 15-11 19-4c7-6 18-1 17 7c8-1 13 7 8 13c5 6-1 14-8 12c-3 5-12 5-15-2c-3 4-7 3-10-1z"/><path d="M40 47c3-3 7-2 8 1M56 42c3-3 8-2 9 2M72 49c2-3 6-3 8 0M60 62v10"/><path class="red" d="M44 24c-3-4 3-6 0-11M60 21c-3-4 3-6 0-11M76 24c-3-4 3-6 0-11"/>' },
+            { slug: 'chicken-thighs', name: 'Chicken thighs', kind: 'recipes', protein: 26, calories: 210, sugar: 0, cost: 2,
+              art: '<path d="M12 62h88c0 13-6 20-17 20H29c-11 0-17-7-17-20z"/><path d="M100 66l17-6"/><path d="M22 61c-4-17 8-32 27-31c14 1 20 9 27 11c5 1 9-1 13-4c-1-5 5-8 8-4c5-1 7 5 3 8c-2 3-6 2-8 1c-5 5-8 9-12 19"/><path class="red" d="M34 47l10-9M38 55l18-16M52 56l12-11"/>' }
+        ];
+        const STATS = [['protein', 'Protein', 'g', -1], ['calories', 'Calories', '', 1], ['sugar', 'Sugar', 'g', 1], ['cost', 'Cost index', '', 1]];
+
+        const $ = (s) => document.querySelector(s);
+        const params = new URLSearchParams(location.search);
+        let view = params.get('v') === 'b' ? 'b' : 'a', kind = 'all', sort = null;
+
+        const art = (it) => `<svg viewBox="0 0 120 92" aria-hidden="true"><g filter="url(#ink-brush)">${it.art}</g></svg>`;
+        function value(it, key, unit) {
+            const v = it[key];
+            if (v == null) return '<span class="num">–</span>';
+            if (key === 'cost') return `<span class="num cost" role="img" aria-label="${v} / 5">${'$'.repeat(v)}<i>${'$'.repeat(5 - v)}</i></span>`;
+            return `<span class="num">${v}${unit ? `<small> ${unit}</small>` : ''}</span>`;
+        }
+        const stats = (it) => '<div class="stats">' + STATS.map(([k, l, u]) =>
+            `<div class="${sort === k ? 'is-sorted' : ''}"><div>${value(it, k, u)}</div><div class="lab">${l}</div></div>`).join('') + '</div>';
+
+        function renderIndex() {
+            let shown = items.filter(it => kind === 'all' || it.kind === kind);
+            if (sort) {
+                const dir = STATS.find(s => s[0] === sort)[3];
+                shown = shown.slice().sort((x, y) => (x[sort] == null) - (y[sort] == null) || (x[sort] - y[sort]) * dir || 0);
+            }
+            $('#items').className = view === 'a' ? 'cards' : 'list';
+            $('#items').innerHTML = shown.map(it => `<a class="${view === 'a' ? 'card' : 'row'}" href="#${it.slug}"><div class="paper">${art(it)}</div><h2 class="name">${it.name}</h2>${stats(it)}</a>`).join('');
+            $('#sorts').innerHTML = STATS.map(([k, l]) => `<button class="sort-btn" data-sort="${k}" aria-pressed="${sort === k}">${l}</button>`).join('');
+            document.querySelectorAll('.mock button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+        }
+
+        const bars = (...w) => w.map(x => `<span class="bar" style="width:${x}%"></span>`).join('');
+        function renderRecipe(it) {
+            const row = ([k, l, u], cls = '') => `<div class="${cls}"><span class="lab">${l}</span>${value(it, k, u)}</div>`;
+            const first = it.slug === 'chicken-thighs' ? it.name : '';
+            $('#recipe').innerHTML = `
+                <a class="back" href="#">← Dollar Slop</a>
+                <h1 class="name">${it.name}</h1>
+                <div class="recipe-top">
+                    <div class="paper big">${art(it)}</div>
+                    <div>
+                        <div class="notes">${bars(96, 100, 62)}</div>
+                        <div class="label">${row(STATS[0], 'lead')}${row(STATS[1])}${row(STATS[2])}${row(STATS[3], 'cost-row')}</div>
+                    </div>
+                </div>
+                ${it.kind === 'recipes' ? `<div class="cols">
+                    <div><h2>Ingredients</h2>${[0, 52, 38, 60, 44].map((w, i) => `<div class="ing">${i === 0 && first ? `<span>${first}</span>` : `<span class="bar" style="width:${w || 48}%"></span>`}<span>$–</span></div>`).join('')}</div>
+                    <div><h2>Steps</h2>${[[95, 60], [88], [97, 74]].map((w, i) => `<div class="step"><b>${i + 1}</b><div>${bars(...w)}</div></div>`).join('')}</div>
+                </div>` : `<div class="notes" style="max-width:640px;margin-top:3rem">${bars(98, 94, 100, 57)}</div>`}`;
+        }
+
+        function route() {
+            const it = items.find(x => x.slug === location.hash.slice(1));
+            $('#index').hidden = !!it;
+            $('#recipe').hidden = !it;
+            document.title = (it ? it.name + ' · ' : '') + 'Dollar Slop · Perry Kramer';
+            if (it) renderRecipe(it);
+            window.scrollTo(0, it ? 0 : indexScroll);
+        }
+        let indexScroll = 0;
+        $('#items').addEventListener('click', () => { indexScroll = scrollY; });
+        addEventListener('hashchange', route);
+
+        $('#filters').addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            kind = b.dataset.kind;
+            document.querySelectorAll('.filter-btn').forEach(x => x.classList.toggle('active', x === b));
+            renderIndex();
+        });
+        $('#sorts').addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            sort = sort === b.dataset.sort ? null : b.dataset.sort; // tap again to clear
+            renderIndex();
+        });
+        $('.mock').addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            view = b.dataset.view;
+            history.replaceState(null, '', '?v=' + view);
+            route(); renderIndex();
+        });
+        $('.theme-toggle').addEventListener('click', () => {
+            const dark = document.documentElement.toggleAttribute('data-theme');
+            if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+            try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) { /* private mode */ }
+        });
+        // Clean section paths only work on perrykramer.com; previews use the hash form
+        const clean = /(^|\.)perrykramer\.com$/.test(location.hostname);
+        document.querySelectorAll('[data-section]').forEach(a => { a.href = (clean ? '/' : '/#') + a.dataset.section; });
+
+        renderIndex();
+        route();
+    </script>
+</body>
+</html>
