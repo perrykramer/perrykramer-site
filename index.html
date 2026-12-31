@@ -313,7 +313,7 @@
             color: white;
             flex-shrink: 0;
             transition: color 0.3s ease;
-            margin: 0;
+            margin: 0 0 0 -1px; /* cancels the 1px border so the i sits dead center */
             padding: 0;
         }
 
@@ -1595,7 +1595,7 @@
                 width: 28px;
                 height: 28px;
                 font-size: 12px;
-                margin: 0;
+                margin: 0 0 0 -1px;
                 padding: 0;
             }
 
@@ -2558,7 +2558,7 @@
             <picture><source media="(max-width: 768px)" srcset="images/site-pics/Mont%20St%20Victoire.jpg"><img src="images/site-pics/Mont St Victoire Watercolor 6.jpg" alt="Mont St Victoire" class="hero-img-light"></picture>
             <picture><source media="(max-width: 768px)" srcset="images/site-pics/Nighttime%20Fire.jpg"><img src="images/site-pics/Fire Watercolor.jpg" alt="Fire Watercolor" class="hero-img-dark"></picture>
             <div class="image-info-overlay" role="button" tabindex="0" aria-expanded="false">
-                <span class="info-icon">i</span>
+                <span class="info-icon"><svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" role="img" aria-label="i"><circle cx="7" cy="3.2" r="1.25"/><rect x="6" y="5.65" width="2" height="6.4" rx="0.4"/></svg></span>
                 <span class="info-body">
                 <span class="info-text info-text-light">On top of Mont St. Victoire in Provence, France</span>
                 <span class="info-text info-text-dark">Camping under the stars in White Desert National Park, Egypt</span>
